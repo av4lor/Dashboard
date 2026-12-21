@@ -494,6 +494,7 @@ main {
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="pm-list" id="pmList">
         <button class="nav-btn active" onclick="go('home', this)">Home</button>
+        <button class="nav-btn" onclick="go('session', this)">Session</button>
         <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
         <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
         <div class="nav-lbl">Calculators</div>
@@ -560,6 +561,9 @@ main {
       </div>
     </div>
 
+  </section>
+
+  <section class="page" id="page-session">
     <div class="split">
       <div>
         <h2 class="sec">Session</h2>
@@ -1057,7 +1061,7 @@ function go(id, btn) {
   selectedPage.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
-  const names = { home: "Home", graphs: "Macro Graphs", hive: "Hive Layout", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
+  const names = { home: "Home", session: "Session", graphs: "Macro Graphs", hive: "Hive Layout", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
   document.getElementById("pmLabel").textContent = names[id] || id;
   document.getElementById("pageTitle").textContent = names[id] || id;
   document.getElementById("pmList").classList.remove("open");
