@@ -1,0 +1,227 @@
+const http = require("http");
+const https = require("https");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const PORT = process.env.PORT || 3000;
+const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
+const DATA_FILE = path.join(__dirname, "relay_data.json");
+
+function blankState() {
+  return {
+    online: false,
+    updatedAt: null,
+    username: "",
+    userId: null,
+    avatarUrl: "",
+    currentHoney: 0,
+    sessionHoney: 0,
+    honeyPerHour: 0,
+    honeyPerSec: 0,
+    pollen: 0,
+    capacity: 0,
+    uptime: 0,
+    field: "",
+    task: "",
+    balloonPollen: 0,
+    balloonBlessing: 0,
+    ticketCost: 0,
+    amulets: [],
+    hive: [],
+    blender: null,
+    guidingStar: [],
+    planters: [],
+    nectars: {},
+    itemsDelta: {},
+    inventory: {},
+    bondBuffs: { moonAmulet: 0, giftedPuppy: false },
+    history: { honeyPerSec: [], backpack: [] },
+    theme: { am: "#ffbe46", am2: "#9b5cff", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
+    logs: [],
+  };
+}
+
+let userStates = {};
+try {
+  if (fs.existsSync(DATA_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+    if (raw && typeof raw === "object") userStates = raw;
+  }
+} catch {
+  userStates = {};
+}
+
+let saveTimer = null;
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try { fs.writeFileSync(DATA_FILE, JSON.stringify(userStates)); } catch {}
+  }, 1500);
+}
+
+const thumbCache = new Map();
+
+function sendJson(res, code, data) {
+  res.writeHead(code, {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type, x-api-key",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 5e6) req.destroy();
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(body || "{}")); }
+      catch { resolve({}); }
+    });
+  });
+}
+
+function newKey() {
+  return "vytx_" + crypto.randomBytes(16).toString("hex");
+}
+
+function isValidKeyFormat(k) {
+  return typeof k === "string" && /^vytx_[a-f0-9]{16,64}$/i.test(k.trim());
+}
+
+function getKeyFromReq(req, fullUrl, body) {
+  return (
+    req.headers["x-api-key"] ||
+    (fullUrl && fullUrl.searchParams.get("key")) ||
+    (body && body.key) ||
+    ""
+  ).trim();
+}
+
+function fetchJson(targetUrl) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(targetUrl, { headers: { "User-Agent": "VYTRIX-Dashboard/1.0" } }, (resp) => {
+      let data = "";
+      resp.on("data", (c) => { data += c; });
+      resp.on("end", () => {
+        try { resolve(JSON.parse(data)); }
+        catch (e) { reject(e); }
+      });
+    });
+    req.on("error", reject);
+    req.setTimeout(7000, () => req.destroy(new Error("timeout")));
+  });
+}
+
+async function resolveRobloxThumb(assetId, type = "asset") {
+  const cacheKey = `${type}:${assetId}`;
+  if (thumbCache.has(cacheKey)) return thumbCache.get(cacheKey);
+  const apiUrl = type === "avatar"
+    ? `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(assetId)}&size=150x150&format=Png&isCircular=true`
+    : `https://thumbnails.roblox.com/v1/assets?assetIds=${encodeURIComponent(assetId)}&returnPolicy=PlaceHolder&size=150x150&format=Png&isCircular=false`;
+  const payload = await fetchJson(apiUrl);
+  const entry = payload && payload.data && payload.data[0];
+  const imgUrl = entry && entry.imageUrl ? entry.imageUrl : null;
+  if (imgUrl) thumbCache.set(cacheKey, imgUrl);
+  return imgUrl;
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
+
+  const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const pathname = fullUrl.pathname;
+
+  if (pathname === "/" || pathname === "/index.html") {
+    if (fs.existsSync(DASHBOARD_FILE)) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return fs.createReadStream(DASHBOARD_FILE).pipe(res);
+    }
+    return sendJson(res, 404, { error: "Dashboard HTML not found" });
+  }
+
+  if (pathname === "/api/rblx-thumb" && req.method === "GET") {
+    const id = (fullUrl.searchParams.get("id") || "").replace(/[^0-9]/g, "");
+    const type = fullUrl.searchParams.get("type") === "avatar" ? "avatar" : "asset";
+    if (!id) return sendJson(res, 400, { error: "Missing numeric id" });
+    try {
+      const imgUrl = await resolveRobloxThumb(id, type);
+      if (!imgUrl) return sendJson(res, 404, { error: "Thumbnail not found" });
+      res.writeHead(302, {
+        Location: imgUrl,
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=86400",
+      });
+      return res.end();
+    } catch {
+      return sendJson(res, 502, { error: "Failed to fetch Roblox thumbnail" });
+    }
+  }
+
+  if ((pathname === "/api/key/generate" || pathname === "/api/key") && req.method === "POST") {
+    const key = newKey();
+    userStates[key] = blankState();
+    scheduleSave();
+    return sendJson(res, 200, { apiKey: key });
+  }
+
+  if (pathname === "/api/state" && req.method === "GET") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!key || !userStates[key]) {
+      return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
+    }
+    const st = userStates[key];
+    const stale = !st.updatedAt || (Date.now() - st.updatedAt > 90000);
+    return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
+  }
+
+  if (pathname === "/api/sync" && req.method === "POST") {
+    const data = await readBody(req);
+    const key = getKeyFromReq(req, fullUrl, data);
+    if (!key || (!userStates[key] && !isValidKeyFormat(key))) {
+      return sendJson(res, 401, { error: "Invalid dashboard key" });
+    }
+    if (!userStates[key]) userStates[key] = blankState();
+    const prev = userStates[key];
+    const mergedHistory = {
+      honeyPerSec: Array.isArray(data.history?.honeyPerSec)
+        ? data.history.honeyPerSec.slice(-120)
+        : prev.history.honeyPerSec,
+      backpack: Array.isArray(data.history?.backpack)
+        ? data.history.backpack.slice(-120)
+        : prev.history.backpack,
+    };
+    if (typeof data.honeyPerSec === "number" && !Array.isArray(data.history?.honeyPerSec)) {
+      mergedHistory.honeyPerSec = [...mergedHistory.honeyPerSec, data.honeyPerSec].slice(-120);
+    }
+    if (typeof data.pollen === "number" && typeof data.capacity === "number" && data.capacity > 0 && !Array.isArray(data.history?.backpack)) {
+      const pct = Math.min(100, Math.round((data.pollen / data.capacity) * 100));
+      mergedHistory.backpack = [...mergedHistory.backpack, pct].slice(-120);
+    }
+    const cleanData = { ...data };
+    delete cleanData.key;
+    userStates[key] = {
+      ...prev,
+      ...cleanData,
+      history: mergedHistory,
+      bondBuffs: data.bondBuffs ? { ...prev.bondBuffs, ...data.bondBuffs } : prev.bondBuffs,
+      inventory: data.inventory ? { ...prev.inventory, ...data.inventory } : prev.inventory,
+      online: true,
+      updatedAt: Date.now(),
+    };
+    scheduleSave();
+    return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt });
+  }
+
+  return sendJson(res, 404, { error: "Not found" });
+});
+
+server.listen(PORT, () => {
+  console.log(`VYTRIX Dashboard running on http://localhost:${PORT}`);
+});
