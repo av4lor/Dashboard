@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>soren Dashboard</title>
+<title>VYTRIX Dashboard</title>
 <style>
   :root {
     --bg0: #0a0710;
@@ -412,37 +412,35 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
 #boot .bb i{transition:width 3.6s cubic-bezier(.25,.8,.25,1)}
 
 
-  /* Hive Builder layout */
-  .hive-builder { width:100%; overflow-x:auto; padding:12px 4px 18px; }
-  .hive-builder-grid {
-    display:grid; grid-template-columns:repeat(5,minmax(58px,88px));
-    gap:9px 8px; justify-content:center; min-width:330px; margin:0 auto;
-  }
-  .hive-slot {
-    position:relative; aspect-ratio:1.08; min-width:0; border:1px solid var(--bd);
-    background:linear-gradient(145deg,var(--c2),var(--bg0)); color:var(--tx);
-    clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);
-    display:flex; align-items:center; justify-content:center; overflow:hidden;
-  }
-  .hive-slot.occupied { background:linear-gradient(145deg,color-mix(in srgb,var(--c2) 78%,var(--am)),var(--bg0)); }
-  .hive-slot.gifted { background:linear-gradient(145deg,#f5c451,#8c5b19); }
-  .hive-slot img { width:68%; height:68%; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
-  .hive-slot .slot-level {
-    position:absolute; right:10%; bottom:12%; padding:1px 5px; border-radius:5px;
-    background:rgba(0,0,0,.82); color:#fff; font:800 10px ui-monospace,monospace;
-  }
-  .hive-slot .slot-index {
-    position:absolute; left:10%; top:12%; color:var(--mu);
-    font:700 9px ui-monospace,monospace;
-  }
-  .hive-slot.empty-slot { opacity:.48; }
-  .hive-slot.empty-slot::after { content:"+"; color:var(--mu); font-size:23px; font-weight:300; }
-  .hive-builder-summary { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:4px 0 10px; }
-  .hive-builder-summary span { border:1px solid var(--bd); border-radius:8px; padding:6px 10px; color:var(--mu); font-size:11px; }
-  .hive-builder-summary b { color:var(--tx); margin-left:4px; }
-  @media(max-width:560px) { .hive-builder-grid { grid-template-columns:repeat(5,minmax(48px,64px)); gap:6px; } }
-  /* Natro-inspired StatMonitor graph presentation */
-  canvas.chart { height:220px; background:linear-gradient(180deg,#101016,#09090d); border-color:var(--bd); cursor:crosshair; }
+/* Tab-only dashboard navigation: prevent the document from scrolling into other pages. */
+html, body {
+  height: 100%;
+  min-height: 0;
+  overflow-y: hidden !important;
+}
+body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0 !important;
+}
+main {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden !important;
+}
+.page {
+  display: none !important;
+}
+.page.active {
+  display: block !important;
+  max-height: calc(100vh - 155px);
+  max-height: calc(100dvh - 155px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: 18px;
+}
 
 </style>
 </head>
@@ -451,7 +449,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><span id="logoStar"></span><span>soren</span></div>
+    <div class="logo"><span id="logoStar"></span><span>VYTRIX</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -478,7 +476,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
 
 <div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
 <div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
-<div id="boot"><div class="bt"><span id="bootStar"></span>soren</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>VYTRIX</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
 <main>
   <div class="topbar">
     <div class="pagehead">
@@ -497,7 +495,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
   </div>
 
   <div class="sync-banner" id="syncBanner">
-    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>soren → Webhook</b>. Choose your look with the <b>Theme</b> button.</span>
+    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook</b>. Choose your look with the <b>Theme</b> button.</span>
     <button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>
   </div>
 
@@ -685,7 +683,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
   <section class="page" id="page-apikey">
     <div class="card">
       <h3>Dashboard Key</h3>
-      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>soren</b> script to link your stats, hive, amulets, theme, and animated background.</p>
+      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>VYTRIX</b> script to link your stats, hive, amulets, theme, and animated background.</p>
       <label>Your Dashboard Key</label>
       <div class="key-box">
         <input type="password" id="apiKeyInput" readonly placeholder="Click Generate Dashboard Key">
@@ -696,7 +694,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box
       <div id="keyStatus" style="font-size:11.5px;color:var(--gn);margin-top:8px;min-height:16px"></div>
       <ol class="steps">
         <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
-        <li>Open <b>soren</b> in-game and go to the <b>Webhook</b> tab.</li>
+        <li>Open <b>VYTRIX</b> in-game and go to the <b>Webhook</b> tab.</li>
         <li>Paste the key into <b>Dashboard Key</b> — syncs automatically every <b>1 minute</b>.</li>
       </ol>
       <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
@@ -908,15 +906,7 @@ async function bindAccountAuth(discordId, username){
   }
 }
 
-function getApiKey() {
-  const key = (localStorage.getItem(KEY_STORAGE) || "").trim();
-  if (!key) return "";
-  if (!/^vytx_[a-f0-9]{6}$/.test(key)) {
-    try { localStorage.removeItem(KEY_STORAGE); } catch {}
-    return "";
-  }
-  return key;
-}
+function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
 function extractAssetId(val) {
   if (!val) return null;
   const s = String(val);
@@ -1052,10 +1042,10 @@ function renderState(s) {
     banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 20s" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
   } else if (hasKey) {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Key ready — paste it into <b>soren → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+    banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
   } else {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>soren → Webhook</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
+    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
   }
 
   document.getElementById("acctName").textContent = s?.username || (hasKey ? "Waiting for Script" : "Not Connected");
@@ -1089,7 +1079,7 @@ function renderState(s) {
   renderGuidingStar(s?.guidingStar || []);
   renderLogs(s?.logs || []);
   renderNectars(s?.nectars || {});
-  renderHive(s?.hive || [], s?.hiveAvailable === true);
+  renderHive(s?.hive || []);
   renderOverview(s, hasData);
   drawCharts();
 
@@ -1194,184 +1184,61 @@ function renderNectars(nectars) {
     wrap.appendChild(div);
   });
 }
-function renderHive(hive, hiveAvailable = false) {
+function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
-  const bees = Array.isArray(hive) ? hive.filter(Boolean) : [];
-  const giftedCount = bees.filter(b => b.gifted).length;
-  meta.textContent = `${bees.length} bees · ${giftedCount} gifted · 25 hive slots`;
-
-  const xValues = [...new Set(bees.map(b => Number(b.x)).filter(Number.isFinite))].sort((a,b) => a-b);
-  const yValues = [...new Set(bees.map(b => Number(b.y)).filter(Number.isFinite))].sort((a,b) => b-a);
-  const hasCoordinates = xValues.length > 0 && yValues.length > 0;
-  const byPosition = new Map();
-
-  if (hasCoordinates) {
-    bees.forEach((bee, index) => {
-      const x = Number(bee.x), y = Number(bee.y);
-      const col = xValues.indexOf(x), row = yValues.indexOf(y);
-      if (col >= 0 && row >= 0 && col < 5 && row < 5) byPosition.set(`${row}:${col}`, bee);
-      else if (index < 25 && !byPosition.has(`${Math.floor(index/5)}:${index%5}`))
-        byPosition.set(`${Math.floor(index/5)}:${index%5}`, bee);
-    });
-  } else {
-    bees.slice(0,25).forEach((bee,index) => byPosition.set(`${Math.floor(index/5)}:${index%5}`,bee));
-  }
-
-  const builder = document.createElement("div");
-  builder.className = "hive-builder";
-  const summary = document.createElement("div");
-  summary.className = "hive-builder-summary";
-  summary.innerHTML = `<span>Occupied <b>${bees.length}/25</b></span><span>Gifted <b>${giftedCount}</b></span><span>Empty <b>${Math.max(0,25-bees.length)}</b></span>`;
+  if (!hive.length) { meta.textContent = "Gold border = gifted · Hover bee for details"; wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`; return; }
+  meta.textContent = `${hive.length} bees · ${hive.filter(b => b && b.gifted).length} gifted · Hover bee for details`;
   const grid = document.createElement("div");
-  grid.className = "hive-builder-grid";
-
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 5; col++) {
-      const bee = byPosition.get(`${row}:${col}`);
-      const slot = document.createElement("div");
-      slot.className = "hive-slot" + (bee ? " occupied" : " empty-slot") + (bee?.gifted ? " gifted" : "");
-      slot.setAttribute("aria-label", bee ? `${bee.bee || bee.name || "Bee"}, level ${bee.level || 1}${bee.gifted ? ", gifted" : ""}` : `Empty hive slot ${row*5+col+1}`);
-      const index = document.createElement("span");
-      index.className = "slot-index";
-      index.textContent = String(row*5+col+1);
-      slot.appendChild(index);
-
-      if (bee) {
-        const beeName = bee.bee || bee.name || bee.beeType || "Basic Bee";
-        const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
-        const img = document.createElement("img");
-        img.alt = wikiName;
-        attachImg(img, { name: wikiName, assetId: bee.assetId || bee.iconId, url: bee.iconUrl || bee.image });
-        slot.appendChild(img);
-        const level = document.createElement("span");
-        level.className = "slot-level";
-        level.textContent = String(bee.level || 1);
-        slot.appendChild(level);
-        bindTip(slot, wikiName, [
-          `Slot ${row*5+col+1}`,
-          `Level ${bee.level || 1}${bee.gifted ? " · Gifted" : ""}`,
-          bee.mutation && `Mutation: ${bee.mutation}`,
-          bee.beequip && `Beequip: ${bee.beequip}`
-        ].filter(Boolean));
-      } else {
-        bindTip(slot, "Empty Hive Slot", [`Slot ${row*5+col+1}`]);
-      }
-      grid.appendChild(slot);
+  grid.className = "hive-wrap";
+  const cols = 5, rows = Math.ceil(hive.length / cols);
+  for (let col = 0; col < cols; col++) {
+    const cd = document.createElement("div");
+    cd.className = "hex-col" + (col % 2 ? " odd" : "");
+    for (let row = 0; row < rows; row++) {
+      const b = hive[col * rows + row];
+      if (!b) continue;
+      const beeName = b.bee || b.name || "Basic Bee";
+      const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
+      const d = document.createElement("div");
+      d.className = "hex" + (b.gifted ? " gifted" : "");
+      d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${b.level || 1}</span>`;
+      attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+      bindTip(d, wikiName, [`Level ${b.level || 1}${b.gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`].filter(Boolean));
+      cd.appendChild(d);
     }
+    grid.appendChild(cd);
   }
-  builder.append(summary, grid);
-  wrap.innerHTML = "";
-  if (!bees.length && !hiveAvailable) {
-    wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`;
-    return;
-  }
-  wrap.appendChild(builder);
+  wrap.innerHTML = ""; wrap.appendChild(grid);
 }
-
-function chartValueLabel(value) {
-  const n = Number(value) || 0;
-  const a = Math.abs(n);
-  if (a >= 1e9) return (n/1e9).toFixed(1) + "B";
-  if (a >= 1e6) return (n/1e6).toFixed(1) + "M";
-  if (a >= 1e3) return (n/1e3).toFixed(1) + "K";
-  return Number.isInteger(n) ? String(n) : n.toFixed(2);
-}
-function drawArea(id, vals, c1, c2, fillAlpha, metricName) {
+function drawArea(id, vals, c1, c2, fillAlpha) {
   const cv = document.getElementById(id);
   if (!cv) return;
   const ctx = cv.getContext("2d");
-  const w = cv.width = Math.max(600, cv.clientWidth * 2 || 800);
-  const h = cv.height = 440;
-  const pad = { l:76, r:22, t:24, b:48 };
-  const plotW = w-pad.l-pad.r, plotH = h-pad.t-pad.b;
-  const values = (Array.isArray(vals) ? vals : []).map(Number).filter(Number.isFinite);
-  const max = Math.max(...values, 1);
-  const min = Math.min(0, ...values);
-  const span = Math.max(1, max-min);
-  const xAt = i => pad.l + (values.length <= 1 ? plotW : i/(values.length-1)*plotW);
-  const yAt = v => pad.t + (max-v)/span*plotH;
-
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle = "#0b0b10";
-  ctx.fillRect(0,0,w,h);
-  ctx.font = "18px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  ctx.strokeStyle = "rgba(180,180,195,.13)";
-  ctx.lineWidth = 1;
-
-  for (let i=0;i<=4;i++) {
-    const y = pad.t + i*plotH/4;
-    const value = max - i*span/4;
-    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
-    ctx.fillStyle = "rgba(205,205,218,.72)";
-    ctx.fillText(chartValueLabel(value), pad.l-12, y);
-  }
-  for (let i=0;i<=5;i++) {
-    const x = pad.l + i*plotW/5;
-    ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,h-pad.b); ctx.stroke();
-  }
-  ctx.fillStyle = "rgba(205,205,218,.68)";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  const xLabels = values.length ? ["0", String(Math.round((values.length-1)*.25)), String(Math.round((values.length-1)*.5)), String(Math.round((values.length-1)*.75)), String(values.length-1)] : ["","","","",""];
-  [0,1,2,3,4].forEach(i => ctx.fillText(xLabels[i], pad.l+i*plotW/4, h-pad.b+12));
-
-  if (values.length < 2) {
-    ctx.fillStyle = "rgba(205,205,218,.7)";
+  const w = cv.width = cv.offsetWidth * 2 || 800, h = cv.height = 300;
+  ctx.clearRect(0, 0, w, h);
+  if (!vals || vals.length < 2) {
+    ctx.fillStyle = "rgba(155,147,181,0.7)";
+    ctx.font = "700 22px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "700 19px Inter,system-ui,sans-serif";
-    ctx.fillText("WAITING FOR LIVE HISTORY", pad.l+plotW/2, pad.t+plotH/2);
-    cv._chartMeta = null;
+    ctx.fillText("WAITING FOR LIVE HISTORY...", w / 2, h / 2);
     return;
   }
-
-  const gradient = ctx.createLinearGradient(0,pad.t,0,h-pad.b);
-  gradient.addColorStop(0, c1 + (fillAlpha || "55"));
-  gradient.addColorStop(1, c2 + "04");
+  const max = Math.max(...vals, 1);
   ctx.beginPath();
-  values.forEach((v,i) => i ? ctx.lineTo(xAt(i),yAt(v)) : ctx.moveTo(xAt(i),yAt(v)));
-  ctx.lineTo(xAt(values.length-1),h-pad.b);
-  ctx.lineTo(xAt(0),h-pad.b);
-  ctx.closePath();
-  ctx.fillStyle = gradient;
-  ctx.fill();
-
-  ctx.beginPath();
-  values.forEach((v,i) => i ? ctx.lineTo(xAt(i),yAt(v)) : ctx.moveTo(xAt(i),yAt(v)));
-  ctx.strokeStyle = c1;
-  ctx.lineWidth = 3.5;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.shadowColor = c1;
-  ctx.shadowBlur = 9;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  cv._chartMeta = { values, pad, plotW, plotH, max, min, span, metricName: metricName || "Value", color: c1 };
-  if (!cv._chartEventsBound) {
-    cv._chartEventsBound = true;
-    cv.addEventListener("mousemove", event => {
-      const meta = cv._chartMeta;
-      if (!meta) return;
-      const rect = cv.getBoundingClientRect();
-      const px = (event.clientX-rect.left)/rect.width*cv.width;
-      const plotX = Math.max(0,Math.min(meta.plotW,px-meta.pad.l));
-      const index = Math.max(0,Math.min(meta.values.length-1,Math.round(plotX/meta.plotW*(meta.values.length-1))));
-      const value = meta.values[index];
-      const tip = document.getElementById("tip");
-      tip.innerHTML = `<strong>${meta.metricName}</strong><div class="stat">Sample ${index+1} / ${meta.values.length}</div><div class="stat">${chartValueLabel(value)}</div>`;
-      tip.style.display = "block";
-      tip.style.left = Math.min(window.innerWidth-260,event.clientX+14)+"px";
-      tip.style.top = Math.min(window.innerHeight-120,event.clientY+14)+"px";
-    });
-    cv.addEventListener("mouseleave", () => { document.getElementById("tip").style.display = "none"; });
-  }
+  vals.forEach((v, i) => {
+    const x = (i / (vals.length - 1)) * w, y = h - 18 - (v / max) * (h - 36);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = c1; ctx.lineWidth = 4; ctx.stroke();
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, c1 + (fillAlpha || "66"));
+  g.addColorStop(1, c2 + "05");
+  ctx.fillStyle = g; ctx.fill();
 }
 function drawCharts() {
-  drawArea("honeyChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66", "Honey / Sec");
-  drawArea("bagChart", currentState?.history?.backpack || [], activeTheme.gn, activeTheme.rd, "55", "Backpack Fill %");
+  drawArea("honeyChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
+  drawArea("bagChart", currentState?.history?.backpack || [], activeTheme.gn, activeTheme.rd, "55");
 }
 function syncBondTargets() {
   const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
@@ -1473,14 +1340,14 @@ async function generateDashboardKey() {
         localStorage.setItem(KEY_STORAGE, data.apiKey);
         document.getElementById("apiKeyInput").value = data.apiKey;
         document.getElementById("apiKeyInput").type = "text";
-        status.textContent = "Dashboard Key generated — paste it into soren → Webhook.";
+        status.textContent = "Dashboard Key generated — paste it into VYTRIX → Webhook.";
         fetchLiveState();
         return;
       }
     }
   } catch {}
   const chars = "abcdef0123456789"; let k = "vytx_";
-  for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random()*chars.length)];
+  for (let i = 0; i < 32; i++) k += chars[Math.floor(Math.random()*chars.length)];
   localStorage.setItem(KEY_STORAGE, k);
   document.getElementById("apiKeyInput").value = k;
   document.getElementById("apiKeyInput").type = "text";
@@ -1499,7 +1366,7 @@ initThemeSwatches();
 document.getElementById("apiKeyInput").value = getApiKey();
 initRecipes(); calcBond(); calcTickets(); drawCharts();
 
-/* ===== soren theme popup, overview, boot ===== */
+/* ===== VYTRIX theme popup, overview, boot ===== */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const STAR_D="M32 2l6.2 19.4L58 16l-12.6 15.6L58 47 38.2 42.6 32 62l-6.2-19.4L6 47l12.6-15.4L6 16l19.8 5.4z";
