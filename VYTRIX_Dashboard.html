@@ -199,7 +199,7 @@
   .ring-c .inner { width: 44px; height: 44px; border-radius: 99px; background: var(--pn); display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .ring-c .inner img { width: 30px; height: 30px; object-fit: contain; }
   canvas.chart { width: 100%; height: 150px; display: block; border-radius: 4px; background: color-mix(in srgb, var(--bg0) 80%, transparent); border: 1px solid var(--bd); }
-  .hive-wrap { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; justify-content: center; padding: 12px 6px; }
+  .hive-wrap { display:grid; grid-template-columns:repeat(5,minmax(52px,64px)); grid-auto-rows:58px; gap:5px 6px; justify-content:center; padding:12px 6px; overflow-x:auto; }
   .hex-col { display: flex; flex-direction: column; gap: 5px; }
   .hex-col.odd { margin-top: 26px; }
   .hex {
@@ -215,6 +215,7 @@
     background: var(--bg0); display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .hex-inner img { width: 40px; height: 40px; object-fit: contain; }
+   .img-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--mu); font-size:11px; font-weight:900; letter-spacing:.4px; }
   .hex-lv {
     position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
     background: rgba(0,0,0,.85); color: #fff; font-size: 9px; font-weight: 800;
@@ -259,12 +260,12 @@
 
   /* ===== minimal black redesign ===== */
   
-  body { display:block; background:var(--bg0); font-family: Inter, "SF Pro Display", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display:block; background:var(--bg0); font-family: Inter, "SF Pro Display", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-font-smoothing: auto; text-rendering: optimizeLegibility; }
   aside { display:none !important; }
   .hdr { position:sticky; top:0; z-index:20; height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--bd); background:color-mix(in srgb,var(--bg0) 86%,transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .hdr-l, .hdr-r { display:flex; align-items:center; gap:18px; }
   .logo { display:flex; align-items:center; gap:9px; font-size:24px; font-weight:800; letter-spacing:-1px; color:var(--hi); user-select:none; }
-  .logo svg { width:26px; height:26px; filter: drop-shadow(0 0 8px rgba(255,255,255,.25)); animation: starSpin 14s linear infinite; }
+  .logo img { width:30px; height:30px; object-fit:contain; display:block; filter: drop-shadow(0 0 8px rgba(255,255,255,.22)); }
   @keyframes starSpin { to { transform: rotate(360deg); } }
   .vsep { width:1px; height:20px; background:var(--bd); }
   .pagemenu { position:relative; }
@@ -488,7 +489,7 @@ main {
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><span id="logoStar"></span><span>VYTRIX</span></div>
+    <div class="logo"><img id="logoStar" src="/VYTRIX_Logo.webp" alt="VYTRIX logo"><span>VYTRIX</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -551,7 +552,7 @@ main {
         <hr class="ovhr"><div class="ov2" style="margin-top:0"><div><div class="ok">Ping</div><div class="ov"><span id="pgC">&mdash;</span> <em>ms</em></div></div><div><div class="ok">Avg ping</div><div class="ov"><span id="pgA">&mdash;</span> <em>ms</em></div></div></div>
       </div>
       <div class="ovright">
-        <div class="ovc"><h4>Session honey</h4><b class="n" id="ovSess">&mdash;</b></div>
+        
         <div class="ovc"><h4>Honey / sec</h4><b class="n" id="ovHps">&mdash;</b></div>
         <div class="ovc"><h4>Tokens collected</h4><b class="n" id="ovTok">&mdash;</b></div>
         <div class="ovc"><h4>Current honey</h4><b class="n" id="ovCur">&mdash;</b></div>
@@ -1002,21 +1003,33 @@ async function fetchWikiImage(title) {
 }
 function attachImg(imgEl, { name, assetId, url, fallbackTitle }) {
   imgEl.alt = name || "";
+  let triedWiki = false;
+  const showFallback = () => {
+    imgEl.onerror = null;
+    imgEl.style.display = "none";
+    const parent = imgEl.parentElement;
+    if (parent && !parent.querySelector(".img-fallback")) {
+      const fallback = document.createElement("span");
+      fallback.className = "img-fallback";
+      fallback.textContent = String(name || "?").replace(/\\s*Bee$/i, "").split(/\\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase() || "•";
+      parent.appendChild(fallback);
+    }
+  };
+  const tryWiki = async () => {
+    if (triedWiki) { showFallback(); return; }
+    triedWiki = true;
+    const w = await fetchWikiImage(normalizeWikiTitle(fallbackTitle || name));
+    if (w) { imgEl.src = w; }
+    else showFallback();
+  };
+  imgEl.onerror = tryWiki;
   if (url && /^https?:\/\//i.test(url)) { imgEl.src = url; return; }
   const aid = extractAssetId(assetId || url);
-  if (aid) {
-    imgEl.src = `/api/rblx-thumb?id=${aid}`;
-    imgEl.onerror = async () => {
-      imgEl.onerror = null;
-      const w = await fetchWikiImage(normalizeWikiTitle(fallbackTitle || name));
-      if (w) imgEl.src = w;
-    };
-    return;
-  }
+  if (aid) { imgEl.src = `/api/rblx-thumb?id=${aid}`; return; }
   const wTitle = normalizeWikiTitle(fallbackTitle || name);
   const key = "wiki:" + wTitle.toLowerCase();
   if (imgCache[key]) { imgEl.src = imgCache[key]; return; }
-  fetchWikiImage(wTitle).then(u => { if (u) imgEl.src = u; });
+  tryWiki();
 }
 
 function fmt(n) {
@@ -1237,35 +1250,47 @@ function renderNectars(nectars) {
 }
 function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
-  if (!hive.length) { meta.textContent = "Gold border = gifted · Hover bee for details"; wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`; return; }
-  meta.textContent = `${hive.length} bees · ${hive.filter(b => b && b.gifted).length} gifted · Hover bee for details`;
+  const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
+  if (!entries.length) {
+    meta.textContent = "Gold border = gifted · Hover bee for details";
+    wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`;
+    return;
+  }
+  const seen = new Set();
+  const unique = entries.filter((b, i) => {
+    const key = Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)) ? `${b.x}:${b.y}` : `slot:${i}`;
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  }).sort((a,b) => (Number(a.y)||0) - (Number(b.y)||0) || (Number(a.x)||0) - (Number(b.x)||0));
+  meta.textContent = `${unique.length} bees · ${unique.filter(b => b.gifted === true || b.gifted === "true").length} gifted · Hover bee for details`;
   const grid = document.createElement("div");
   grid.className = "hive-wrap";
-  const cols = 5, rows = Math.ceil(hive.length / cols);
-  for (let col = 0; col < cols; col++) {
-    const cd = document.createElement("div");
-    cd.className = "hex-col" + (col % 2 ? " odd" : "");
-    for (let row = 0; row < rows; row++) {
-      const b = hive[col * rows + row];
-      if (!b) continue;
-      const beeName = b.bee || b.name || "Basic Bee";
-      const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
-      const d = document.createElement("div");
-      d.className = "hex" + (b.gifted ? " gifted" : "");
-      d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${b.level || 1}</span>`;
-      attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
-      bindTip(d, wikiName, [`Level ${b.level || 1}${b.gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`].filter(Boolean));
-      cd.appendChild(d);
-    }
-    grid.appendChild(cd);
-  }
-  wrap.innerHTML = ""; wrap.appendChild(grid);
+  unique.forEach((b, index) => {
+    const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
+    const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
+    const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+    const gifted = b.gifted === true || b.gifted === "true";
+    const d = document.createElement("div");
+    d.className = "hex" + (gifted ? " gifted" : "");
+    d.style.gridColumn = String((index % 5) + 1);
+    d.style.gridRow = String(Math.floor(index / 5) + 1);
+    d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
+    attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+    bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
+    grid.appendChild(d);
+  });
+  wrap.replaceChildren(grid);
 }
 function drawArea(id, vals, c1, c2, fillAlpha) {
   const cv = document.getElementById(id);
   if (!cv) return;
   const ctx = cv.getContext("2d");
-  const w = cv.width = cv.offsetWidth * 2 || 800, h = cv.height = 300;
+  const w = Math.max(320, cv.clientWidth || 800), h = 150;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.height = h + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   if (!vals || vals.length < 2) {
     ctx.fillStyle = "rgba(155,147,181,0.7)";
@@ -1446,7 +1471,7 @@ function openTheme(){drawThemePop();document.getElementById("tov").classList.add
 function closeTheme(){document.getElementById("tov").classList.remove("show")}
 document.getElementById("tov").addEventListener("click",e=>{if(e.target.id==="tov")closeTheme()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTheme()});
-function refreshStars(){document.getElementById("logoStar").innerHTML=star3d(32);if(typeof currentState!=="undefined"&&currentState)drawArea("ovChart",currentState?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66");document.getElementById("ovStar").innerHTML=ribbons(190,160,12)+`<foreignObject x="46" y="6" width="140" height="140"><div xmlns="http://www.w3.org/1999/xhtml">${star3d(134)}</div></foreignObject>`}
+function refreshStars(){const logo=document.getElementById("logoStar");if(logo){logo.src="/VYTRIX_Logo.webp";logo.alt="VYTRIX logo"}if(typeof currentState!=="undefined"&&currentState)drawArea("ovChart",currentState?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66");document.getElementById("ovStar").innerHTML=ribbons(190,160,12)+`<foreignObject x="46" y="6" width="140" height="140"><div xmlns="http://www.w3.org/1999/xhtml"><img src="/VYTRIX_Logo.webp" style="width:134px;height:134px;object-fit:contain" alt="VYTRIX logo"></div></foreignObject>`}
 /* overview */
 const fpsBuf=[],ovPrev={};
 function sparkSvg(el,d,w,h){if(d.length<2){el.innerHTML="";return}const mn=Math.min(...d),mx=Math.max(...d),r=mx-mn||1,p=d.map((v,i)=>[(i/(d.length-1)*w).toFixed(1),(h-4-(v-mn)/r*(h-8)).toFixed(1)]),l="M"+p.map(a=>a.join(" ")).join("L"),last=p[p.length-1];
@@ -1459,7 +1484,7 @@ function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!
  const dash="—",fp=x=>(x==null||isNaN(x))?dash:Math.round(x);
  if(hasData){countTo($("ovHph"),Number(s.honeyPerHour)||0,v=>splitUnit(v)+"<small>/h</small>")}else $("ovHph").innerHTML=dash;
  $("ovTot").innerHTML=hasData?splitUnit(s.currentHoney):dash;$("ovUp").textContent=hasData?fmtTime(s.uptime):dash;
- $("ovSess").innerHTML=hasData?splitUnit(s.sessionHoney):dash;$("ovCur").innerHTML=hasData?splitUnit(s.currentHoney):dash;$("ovHps").innerHTML=hasData?splitUnit(s.honeyPerSec):dash;$("ovTok").textContent=hasData&&s.tokens!=null?Number(s.tokens).toLocaleString():dash;
+ if($("ovSess")) $("ovSess").innerHTML=hasData?splitUnit(s.sessionHoney):dash;$("ovCur").innerHTML=hasData?splitUnit(s.currentHoney):dash;$("ovHps").innerHTML=hasData?splitUnit(s.honeyPerSec):dash;$("ovTok").textContent=hasData&&s.tokens!=null?Number(s.tokens).toLocaleString():dash;
  if(typeof s?.fps==="number"){fpsBuf.push(s.fps);if(fpsBuf.length>60)fpsBuf.shift()}
  const hist=Array.isArray(s?.fpsHistory)&&s.fpsHistory.length>1?s.fpsHistory:fpsBuf;
  sparkSvg($("ovSpark"),hist,300,46);
@@ -1471,7 +1496,7 @@ function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!
  drawArea("ovChart",s?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66")}
 /* init */
 (function(){const th=lsGet("vytrix_theme");applyThemeObj(VYTRIX_THEMES.find(x=>x.name===(th||"Dark"))||VYTRIX_THEMES.find(x=>x.name==="Dark"));const bg=lsGet("vytrix_bg");if(bg)setBgMode(bg);
- refreshStars();document.getElementById("bootStar").innerHTML=star3d(52);const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
+ refreshStars();document.getElementById("bootStar").innerHTML=`<img src="/VYTRIX_Logo.webp" alt="VYTRIX" style="width:52px;height:52px;object-fit:contain">`;const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
  requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));setTimeout(()=>document.getElementById("bootTxt").textContent="Ready",1400);setTimeout(()=>b.classList.add("out"),1900);setTimeout(()=>b.remove(),2700)})();
 
 

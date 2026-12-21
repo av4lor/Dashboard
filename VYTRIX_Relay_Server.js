@@ -6,6 +6,7 @@ const crypto = require("crypto");
 
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
+const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 
 function blankState() {
@@ -146,6 +147,12 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
+  if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
+    if (!fs.existsSync(LOGO_FILE)) return sendJson(res, 404, { error: "VYTRIX logo file not found" });
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(LOGO_FILE).pipe(res);
+  }
+
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
     const id = (fullUrl.searchParams.get("id") || "").replace(/[^0-9]/g, "");
     const type = fullUrl.searchParams.get("type") === "avatar" ? "avatar" : "asset";
@@ -221,6 +228,21 @@ const server = http.createServer(async (req, res) => {
     }
     const cleanData = { ...data };
     delete cleanData.key;
+    if (Array.isArray(cleanData.hive)) {
+      const seenHiveSlots = new Set();
+      cleanData.hive = cleanData.hive.filter((bee, index) => {
+        if (!bee || typeof bee !== "object") return false;
+        const name = String(bee.bee || bee.name || bee.beeType || "").trim();
+        if (!name || name.toLowerCase() === "empty") return false;
+        const hasCoords = Number.isFinite(Number(bee.x)) && Number.isFinite(Number(bee.y));
+        const slotKey = hasCoords ? `${Number(bee.x)}:${Number(bee.y)}` : `entry:${index}`;
+        if (seenHiveSlots.has(slotKey)) return false;
+        seenHiveSlots.add(slotKey);
+        bee.level = Math.max(1, Math.min(24, Math.floor(Number(bee.level) || 1)));
+        bee.gifted = bee.gifted === true || String(bee.gifted).toLowerCase() === "true";
+        return true;
+      });
+    }
     userStates[key] = {
       ...prev,
       ...cleanData,
