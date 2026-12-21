@@ -256,59 +256,132 @@
     .subnav { border-left: 0; margin-left: 0; padding-left: 0; flex-direction: row; flex-wrap: wrap; }
     .nav-btn { width: auto; padding: 6px 9px; font-size: 11.5px; }
   }
+
+  /* ===== minimal black redesign ===== */
+  :root {
+    --bg0:#0a0a0a !important; --pn:#0e0e0e !important; --c1:#111112 !important; --c2:#171718 !important; --c3:#1d1d1f !important;
+    --bd:#232325 !important; --am:#f4f4f5 !important; --am2:#b9b9bf !important; --vi:#b9b9bf !important; --ln:#2a2a2d !important;
+    --tx:#f4f4f5 !important; --mu:#8d8d95 !important;
+  }
+  body { display:block; background:#0a0a0a; font-family: Inter, "SF Pro Display", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  #bgCanvas, aside { display:none !important; }
+  .hdr { position:sticky; top:0; z-index:20; height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid #1d1d1f; background:rgba(10,10,10,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .hdr-l, .hdr-r { display:flex; align-items:center; gap:18px; }
+  .logo { display:flex; align-items:center; gap:9px; font-size:24px; font-weight:800; letter-spacing:-1px; color:#fff; user-select:none; }
+  .logo svg { width:26px; height:26px; filter: drop-shadow(0 0 8px rgba(255,255,255,.25)); animation: starSpin 14s linear infinite; }
+  @keyframes starSpin { to { transform: rotate(360deg); } }
+  .vsep { width:1px; height:20px; background:#2a2a2d; }
+  .pagemenu { position:relative; }
+  .pm-btn, .ghost { background:none; border:0; color:#f4f4f5; font:600 14px Inter, system-ui, sans-serif; display:flex; align-items:center; gap:7px; cursor:pointer; padding:8px 6px; border-radius:8px; transition: background .18s, color .18s; }
+  .pm-btn:hover, .ghost:hover { background:#161618; }
+  .pm-btn svg, .ghost svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .pm-list { position:absolute; top:44px; left:-8px; min-width:210px; background:#101011; border:1px solid #232325; border-radius:12px; padding:6px; display:none; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .pm-list.open { display:block; animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity:0; transform: translateY(-4px) scale(.98); } to { opacity:1; transform:none; } }
+  .pm-list .nav-btn { display:block; width:100%; text-align:left; background:none; border:0; color:#b4b4bb; font:500 13.5px Inter, system-ui, sans-serif; padding:9px 12px; border-radius:8px; cursor:pointer; }
+  .pm-list .nav-btn:hover { background:#18181a; color:#fff; }
+  .pm-list .nav-btn.active { color:#fff; background:#1a1a1c; }
+  .pm-list .nav-lbl { color:#6c6c74; font:600 10.5px Inter, sans-serif; letter-spacing:.8px; text-transform:uppercase; padding:10px 12px 4px; }
+  main { max-width:1440px; margin:0 auto; padding:34px 56px 60px; }
+  .topbar { background:none !important; border:0 !important; backdrop-filter:none !important; padding:0 !important; margin:0 0 34px !important; align-items:center; }
+  .pagehead { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .pagehead h1 { margin:0; font-size:46px; line-height:1; font-weight:600; letter-spacing:-1.6px; }
+  .pagehead .psep { width:1px; height:30px; background:#2a2a2d; }
+  .crumb { display:flex; align-items:center; gap:10px; font-size:15px; color:#8d8d95; }
+  .crumb b { color:#f4f4f5; font-weight:600; }
+  .crumb .dot { width:8px; height:8px; border-radius:50%; box-shadow:none; background:#8d8d95; }
+  .crumb .dot.online { background:#fff; box-shadow:0 0 10px rgba(255,255,255,.7); animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity:.55; } }
+  .acct { gap:12px; }
+  .avatar { border-radius:50%; width:34px; height:34px; border:1px solid #2a2a2d; }
+  .acct h1 { font-size:13px; font-weight:600; letter-spacing:0; }
+  .acct h1 .dot { display:none; }
+  .btn-w { background:#ececef; color:#0b0b0c; border:0; font:600 13.5px Inter, sans-serif; padding:13px 22px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:9px; transition: transform .15s, background .15s; }
+  .btn-w:hover { background:#fff; transform: translateY(-1px); }
+  .btn-o { background:none; color:#f4f4f5; border:1px solid #2c2c30; font:500 13.5px Inter, sans-serif; padding:12px 18px; border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:9px; transition: background .15s, border-color .15s; }
+  .btn-o:hover { background:#141415; border-color:#3a3a3f; }
+  .chips { display:none; }
+  .sync-banner { background:none; border:1px solid #1f1f22; border-radius:12px; color:#9a9aa2; font-size:13px; }
+  .sync-banner.ok { border-color:#1f1f22; color:#9a9aa2; }
+  .sync-banner .chip { background:none; border:1px solid #2c2c30; color:#f4f4f5; border-radius:8px; }
+  .split { display:grid; grid-template-columns: 1fr 1fr; gap:0; margin-bottom:26px; }
+  .split > div { padding:0 32px; }
+  .split > div:first-child { padding-left:0; border-right:1px solid #1d1d1f; }
+  .split > div:last-child { padding-right:0; }
+  .sec { font-size:26px; font-weight:600; letter-spacing:-.6px; margin:0 0 18px; }
+  .rule { height:1px; background:#1f1f22; }
+  .hero { margin:22px 0 4px; padding-right:190px !important; border:1px solid #262629; border-radius:16px; padding:26px 28px; position:relative; overflow:hidden; background: radial-gradient(120% 140% at 0% 0%, #202022 0%, #101011 55%, #0b0b0c 100%); display:flex; gap:44px; min-height:150px; }
+  .hero .k { font-size:14px; color:#a7a7ae; margin-bottom:10px; }
+  .hero .v { font-size:56px; font-weight:500; letter-spacing:-2px; line-height:1; color:#fff; font-variant-numeric: tabular-nums; }
+  .hero .v small { font-size:30px; color:#8d8d95; margin-left:6px; letter-spacing:-1px; font-weight:400; }
+  .hero svg.star { position:absolute; right:-6px; top:4px; width:190px; height:150px; pointer-events:none; opacity:.98; animation: floaty 7s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(8px) rotate(2deg); } }
+  .row2 { display:flex; align-items:center; justify-content:space-between; padding:34px 0; border-bottom:1px solid #1d1d1f; font-size:16px; color:#a7a7ae; }
+  .row2 b { font-size:34px; font-weight:400; letter-spacing:-1px; color:#fff; font-variant-numeric: tabular-nums; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; padding:26px 0; border-bottom:1px solid #1d1d1f; font-size:16px; }
+  .ctl span { color:#f4f4f5; } .ctl em { font-style:normal; color:#8d8d95; font-size:15px; font-variant-numeric: tabular-nums; }
+  .tgl { width:42px; height:24px; border-radius:12px; background:#2b2b2e; position:relative; transition: background .25s; flex-shrink:0; }
+  .tgl::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#8d8d95; transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .25s; }
+  .tgl.on { background:#d9d9dd; } .tgl.on::after { transform:translateX(18px); background:#101011; }
+  .barwrap { width:210px; height:2px; background:#2b2b2e; border-radius:2px; position:relative; margin:0 18px 0 auto; }
+  .barwrap i { position:absolute; left:0; top:0; height:2px; background:#e8e8ec; border-radius:2px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .barwrap i::after { content:""; position:absolute; right:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:#fff; box-shadow:0 0 10px rgba(255,255,255,.6); }
+  .foot-actions { display:flex; justify-content:space-between; padding-top:22px; }
+  .card { background:#0e0e0f !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border:1px solid #1f1f22 !important; border-radius:14px !important; box-shadow:none !important; padding:20px 22px !important; animation: rise .5s both; }
+  .card h3 { color:#f4f4f5 !important; font-size:15px !important; text-transform:none !important; letter-spacing:-.2px !important; font-weight:600 !important; border-bottom:1px solid #1d1d1f !important; padding-bottom:12px !important; margin-bottom:14px !important; }
+  @keyframes rise { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+  .chip { background:none !important; border:1px solid #2c2c30 !important; color:#f4f4f5 !important; border-radius:9px !important; }
+  .chip:hover { background:#161618 !important; }
+  .chip.prim { background:#ececef !important; color:#0b0b0c !important; border:0 !important; }
+  input, select { background:#111112 !important; border:1px solid #232325 !important; color:#f4f4f5 !important; border-radius:9px !important; }
+  body.hide-private #acctName, body.hide-private #acctAvatar, body.hide-private #apiKeyInput { filter: blur(7px); }
+  @media (max-width: 960px) { main { padding:24px 18px 50px; } .split { grid-template-columns:1fr; } .split > div { padding:0 !important; border:0 !important; } .hdr { padding:0 16px; } .hero { flex-wrap:wrap; gap:24px; } .pagehead h1 { font-size:34px; } .hero .v { font-size:42px; } }
 </style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
 <div class="tooltip" id="tip"></div>
-<aside>
-  <div class="brand">
-    <div class="vlogo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="var(--am)" stroke-width="2.2">
-        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/>
-        <circle cx="12" cy="12" r="3" fill="var(--am)"/>
-      </svg>
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo"><svg viewBox="0 0 64 64"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9c9ca4"/></linearGradient></defs><path fill="url(#sg)" d="M32 2l6.2 19.4L58 16l-12.6 15.6L58 47 38.2 42.6 32 62l-6.2-19.4L6 47l12.6-15.4L6 16l19.8 5.4z"/></svg><span>vytrix</span></div>
+    <span class="vsep"></span>
+    <div class="pagemenu">
+      <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pm-list" id="pmList">
+        <button class="nav-btn active" onclick="go('home', this)">Home</button>
+        <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
+        <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
+        <div class="nav-lbl">Calculators</div>
+        <button class="nav-btn" onclick="go('bond', this)">Bond Calculator</button>
+        <button class="nav-btn" onclick="go('recipe', this)">Recipe Calculator</button>
+        <button class="nav-btn" onclick="go('ticket', this)">Ticket Shop</button>
+        <div class="nav-lbl">Account</div>
+        <button class="nav-btn" onclick="go('apikey', this)">Dashboard Key</button>
+      </div>
     </div>
-    <div>VY<span>TRIX</span></div>
   </div>
-  <button class="nav-btn active" onclick="go('home', this)">Home</button>
-  <button class="nav-btn" onclick="go('graphs', this)">Macro Graphs</button>
-  <button class="nav-btn" onclick="go('hive', this)">Hive Layout</button>
-  <div class="nav-lbl">Calculators</div>
-  <div class="subnav">
-    <button class="nav-btn" onclick="go('bond', this)">Bond Calculator</button>
-    <button class="nav-btn" onclick="go('recipe', this)">Recipe Calculator</button>
-    <button class="nav-btn" onclick="go('ticket', this)">Ticket Shop</button>
+  <div class="hdr-r">
+    <button class="ghost" onclick="toggleMenu(event)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+    <span class="vsep"></span>
+    <button class="ghost" onclick="document.body.classList.toggle('hide-private')"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 6.7A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6a9.7 9.7 0 0 0 3.4-.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button>
   </div>
-  <div class="nav-lbl">Account</div>
-  <button class="nav-btn" onclick="go('apikey', this)">Dashboard Key</button>
-  <div class="side-foot">
-    <div class="theme-row" id="themeRow"></div>
-    <select class="bg-sel" id="bgModeSel" onchange="setBgMode(this.value)">
-      <option value="hex">Honeycomb Wave</option>
-      <option value="hex_pulse">Honeycomb Pulse</option>
-      <option value="aurora">Aurora</option>
-      <option value="grid">Grid</option>
-      <option value="stars">Stars</option>
-      <option value="none">None</option>
-    </select>
-  </div>
-</aside>
+</header>
+<div style="display:none"><div class="theme-row" id="themeRow"></div><select class="bg-sel" id="bgModeSel" onchange="setBgMode(this.value)"><option value="none">None</option></select></div>
 
 <main>
   <div class="topbar">
+    <div class="pagehead">
+      <h1 id="pageTitle">Home</h1>
+      <span class="psep"></span>
+      <div class="crumb"><span class="dot" id="runDot"></span><b id="stTask">Offline</b><span>/</span><span id="stField">No data yet</span></div>
+    </div>
     <div class="acct">
       <img class="avatar" id="acctAvatar" alt="" style="display:none">
       <div>
-        <h1><span class="dot" id="runDot"></span> <span id="acctName">Not Connected</span></h1>
+        <h1><span class="dot"></span><span id="acctName">Not Connected</span></h1>
         <div style="font-size:11.5px;color:var(--mu)" id="acctSub">Generate a Dashboard Key and paste it into your script's Webhook tab.</div>
       </div>
-    </div>
-    <div class="chips">
-      <button class="chip prim" onclick="fetchLiveState()">Refresh</button>
-      <button class="chip" onclick="go('hive')">View Hive</button>
-      <button class="chip" onclick="go('graphs')">Graphs</button>
-      <button class="chip" onclick="go('apikey')">Dashboard Key</button>
+      <button class="btn-w" onclick="fetchLiveState()" style="margin-left:14px">Refresh</button>
     </div>
   </div>
 
@@ -318,14 +391,29 @@
   </div>
 
   <section class="page active" id="page-home">
-    <div class="grid2">
-      <div class="card">
-        <div class="kpi-lbl">Current Honey</div>
-        <div class="kpi-val" id="kpiHoney">—</div>
+    <div class="split">
+      <div>
+        <h2 class="sec">Session</h2>
+        <div class="rule"></div>
+        <div class="hero">
+          <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
+          <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
+          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
+        </div>
+        <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
+        <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
+        <div class="foot-actions"><button class="btn-o" onclick="fetchLiveState()">&#8635;&nbsp; Refresh data</button><span></span></div>
       </div>
-      <div class="card">
-        <div class="kpi-lbl">Session Uptime</div>
-        <div class="kpi-val" id="kpiUptime">—</div>
+      <div>
+        <h2 class="sec">Session status</h2>
+        <div class="rule"></div>
+        <div class="ctl"><span>Script online</span><div class="tgl" id="tglOnline"></div></div>
+        <div class="ctl"><span>Farming</span><div class="tgl" id="tglRun"></div></div>
+        <div class="ctl"><span>Task</span><em id="rowTask">&mdash;</em></div>
+        <div class="ctl"><span>Field</span><em id="rowField">&mdash;</em></div>
+        <div class="ctl"><span>Backpack</span><div class="barwrap"><i id="bagBar" style="width:0%"></i></div><em id="rowBag">&mdash;</em></div>
+        <div class="ctl"><span>FPS</span><em id="rowFps">&mdash;</em></div>
+        <div class="foot-actions"><span></span><button class="btn-o" onclick="go('apikey')">&#9211;&nbsp; Dashboard key</button></div>
       </div>
     </div>
 
@@ -761,7 +849,20 @@ function go(id, btn) {
   document.getElementById("page-" + id).classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  const names = { home: "Home", graphs: "Macro Graphs", hive: "Hive Layout", bond: "Bond Calculator", recipe: "Recipe Calculator", ticket: "Ticket Shop", apikey: "Dashboard Key" };
+  document.getElementById("pmLabel").textContent = names[id] || id;
+  document.getElementById("pageTitle").textContent = names[id] || id;
+  document.getElementById("pmList").classList.remove("open");
+  document.querySelectorAll(".pm-list .nav-btn").forEach(b => b.classList.toggle("active", b.getAttribute("onclick").includes("'" + id + "'")));
   if (id === "graphs") drawCharts();
+}
+function toggleMenu(e) { e && e.stopPropagation(); document.getElementById("pmList").classList.toggle("open"); }
+document.addEventListener("click", () => document.getElementById("pmList").classList.remove("open"));
+function splitUnit(n) {
+  const t = String(fmt(n)); const m = t.match(/^(-?[\d.,]+)\s*([A-Za-z]*)$/);
+  if (!m) return t;
+  let num = m[1]; if (num.includes('.')) num = num.replace(/0+$/, '').replace(/\.$/, '');
+  return `${num}${m[2] ? `<small>${m[2]}</small>` : ""}`;
 }
 
 let currentState = null;
@@ -779,10 +880,10 @@ function renderState(s) {
   const banner = document.getElementById("syncBanner");
   if (hasData) {
     banner.className = "sync-banner ok";
-    banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 1m" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
+    banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 20s" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
   } else if (hasKey) {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for first 1-minute sync.</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+    banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
   } else {
     banner.className = "sync-banner";
     banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook</b>. Matches your script theme &amp; animated background automatically.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
@@ -798,10 +899,20 @@ function renderState(s) {
   else if (s?.userId) { av.src = `/api/rblx-thumb?type=avatar&id=${encodeURIComponent(s.userId)}`; av.style.display = "block"; }
   else { av.style.display = "none"; }
 
-  document.getElementById("kpiHoney").innerHTML = hasData
-    ? `${fmt(s.currentHoney)} ${s.honeyPerHour ? `<span class="kpi-sub">+${fmt(s.honeyPerHour)}/h</span>` : ""}`
-    : "—";
   document.getElementById("kpiUptime").textContent = hasData ? fmtTime(s.uptime) : "—";
+  document.getElementById("kpiHoney").innerHTML = hasData ? splitUnit(s.currentHoney) : "—";
+  document.getElementById("sessHoney").innerHTML = hasData ? splitUnit(s.sessionHoney) : "&mdash;";
+  document.getElementById("honeyHr").innerHTML = hasData ? splitUnit(s.honeyPerHour) : "&mdash;";
+  document.getElementById("stTask").textContent = hasData ? (s.online ? (s.task || "Idle") : "Offline") : "Offline";
+  document.getElementById("stField").textContent = hasData ? (s.field || "-") : "No data yet";
+  document.getElementById("rowTask").textContent = hasData ? (s.task || "-") : "—";
+  document.getElementById("rowField").textContent = hasData ? (s.field || "-") : "—";
+  document.getElementById("rowFps").textContent = hasData && s.fps ? Math.round(s.fps) : "—";
+  const bagPct = hasData && s.capacity > 0 ? Math.min(100, Math.round(s.pollen / s.capacity * 100)) : 0;
+  document.getElementById("bagBar").style.width = bagPct + "%";
+  document.getElementById("rowBag").textContent = hasData && s.capacity > 0 ? bagPct + "%" : "—";
+  document.getElementById("tglOnline").classList.toggle("on", !!s?.online);
+  document.getElementById("tglRun").classList.toggle("on", !!s?.online && s?.running !== false);
 
   renderAmulets(s?.amulets || []);
   renderBlender(s?.blender || null);
