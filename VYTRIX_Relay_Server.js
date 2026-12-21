@@ -171,6 +171,21 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { apiKey: key });
   }
 
+  
+  if (pathname === "/api/auth/bind" && req.method === "POST") {
+    const payload = await readBody(req);
+    const discordId = String(payload.discordId || "").trim();
+    if (!discordId) return sendJson(res, 400, { error: "Missing discordId" });
+    userStates.__authBindings = userStates.__authBindings || {};
+    let key = userStates.__authBindings[discordId] || (isValidKeyFormat(payload.key) ? payload.key.trim() : newKey());
+    if (!userStates[key]) userStates[key] = blankState();
+    userStates[key].discordId = discordId;
+    if (payload.username) userStates[key].discordUsername = String(payload.username).trim();
+    userStates.__authBindings[discordId] = key;
+    scheduleSave();
+    return sendJson(res, 200, { ok: true, apiKey: key, discordId });
+  }
+
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) {

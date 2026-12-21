@@ -406,6 +406,11 @@ main,.hdr{position:relative;z-index:2}.hdr{position:sticky}
 .tc{box-shadow:0 10px 28px rgba(0,0,0,.2)}.tc.sel{box-shadow:0 0 0 1px var(--tx),0 14px 36px rgba(0,0,0,.3)}
 .tp::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18),transparent 40%);pointer-events:none}
 .tp .ps{filter:saturate(1.1)}
+
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;box-shadow:inset 0 0 68px color-mix(in srgb,var(--am) 22%,transparent),inset 0 0 18px color-mix(in srgb,var(--vi) 16%,transparent)}
+#boot{transition:opacity .8s ease}
+#boot .bb i{transition:width 3.6s cubic-bezier(.25,.8,.25,1)}
+
 </style>
 </head>
 <body>
@@ -847,6 +852,29 @@ const imgCache = (() => { try { return JSON.parse(localStorage.getItem(IMG_CACHE
 const inFlightImg = new Map();
 
 function saveImgCache() { try { localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); } catch {} }
+
+const AUTH_STORAGE = "vytx_account_auth_v1";
+function getAccountAuth(){try{return JSON.parse(localStorage.getItem(AUTH_STORAGE)||"{}")}catch{return{}}}
+function saveAccountAuth(a){try{localStorage.setItem(AUTH_STORAGE,JSON.stringify(a))}catch{}}
+async function bindAccountAuth(discordId, username){
+  const key = getApiKey();
+  const auth = { discordId: String(discordId||"").trim(), username: String(username||"").trim(), key, updatedAt: Date.now() };
+  saveAccountAuth(auth);
+  if (location.protocol !== "file:" && auth.discordId) {
+    try {
+      const r = await fetch("/api/auth/bind", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(auth) });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.apiKey) {
+          localStorage.setItem(KEY_STORAGE, d.apiKey);
+          const inp = document.getElementById("apiKeyInput");
+          if (inp) inp.value = d.apiKey;
+        }
+      }
+    } catch {}
+  }
+}
+
 function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
 function extractAssetId(val) {
   if (!val) return null;
@@ -1213,6 +1241,8 @@ function calcBond() {
     p.append(img, `Gifted Puppy Bee: +${puppyPct}%`); buffBox.appendChild(p);
   }
   const bpt = 10 * (1 + (moonPct + puppyPct) / 100);
+  const nextLevelReq = BOND_REQ[cur] || 0;
+  const nextLevelTreats = Math.ceil(nextLevelReq / bpt);
   let totalBond = 0; for (let lv = cur; lv < tgt; lv++) totalBond += (BOND_REQ[lv] || 0);
   const treatsPerBee = Math.ceil(totalBond / bpt);
   document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Honey (${bees} bees)</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(treatsPerBee*bees*10000)}</div></div><div><div class="kpi-lbl">Total Treats</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*bees)}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div><div><div class="kpi-lbl">Per Bee (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*10000)}</div></div></div>`;
