@@ -178,6 +178,8 @@
   }
   .gs-card img { width: 46px; height: 46px; object-fit: contain; }
   .planter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+  .planter-status { margin-top: 4px; font-size: 10px; font-weight: 700; color: var(--mu); text-align: center; letter-spacing: .02em; }
+  .nectar-card { background: color-mix(in srgb, var(--c1) 75%, transparent); border-radius: 5px; padding: 9px; text-align: center; border: 1px solid var(--bd); }
   .planter-card {
     background: color-mix(in srgb, var(--c1) 75%, transparent); border: 1px solid var(--bd);
     border-radius: 5px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 5px;
@@ -853,28 +855,6 @@ const inFlightImg = new Map();
 
 function saveImgCache() { try { localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); } catch {} }
 
-const AUTH_STORAGE = "vytx_account_auth_v1";
-function getAccountAuth(){try{return JSON.parse(localStorage.getItem(AUTH_STORAGE)||"{}")}catch{return{}}}
-function saveAccountAuth(a){try{localStorage.setItem(AUTH_STORAGE,JSON.stringify(a))}catch{}}
-async function bindAccountAuth(discordId, username){
-  const key = getApiKey();
-  const auth = { discordId: String(discordId||"").trim(), username: String(username||"").trim(), key, updatedAt: Date.now() };
-  saveAccountAuth(auth);
-  if (location.protocol !== "file:" && auth.discordId) {
-    try {
-      const r = await fetch("/api/auth/bind", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(auth) });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.apiKey) {
-          localStorage.setItem(KEY_STORAGE, d.apiKey);
-          const inp = document.getElementById("apiKeyInput");
-          if (inp) inp.value = d.apiKey;
-        }
-      }
-    } catch {}
-  }
-}
-
 function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
 function extractAssetId(val) {
   if (!val) return null;
@@ -928,21 +908,27 @@ async function fetchWikiImage(title) {
 }
 function attachImg(imgEl, { name, assetId, url, fallbackTitle }) {
   imgEl.alt = name || "";
+  const fallback = () => {
+    if (imgEl.dataset.fallbackDone === "1") { imgEl.onerror = null; imgEl.style.visibility = "hidden"; return; }
+    imgEl.dataset.fallbackDone = "1";
+    imgEl.onerror = null;
+    fetchWikiImage(normalizeWikiTitle(fallbackTitle || name)).then(w => {
+      if (w) {
+        imgEl.onerror = () => { imgEl.onerror = null; imgEl.style.visibility = "hidden"; };
+        imgEl.src = w;
+      } else {
+        imgEl.style.visibility = "hidden";
+      }
+    });
+  };
+  imgEl.onerror = fallback;
   if (url && /^https?:\/\//i.test(url)) { imgEl.src = url; return; }
   const aid = extractAssetId(assetId || url);
-  if (aid) {
-    imgEl.src = `/api/rblx-thumb?id=${aid}`;
-    imgEl.onerror = async () => {
-      imgEl.onerror = null;
-      const w = await fetchWikiImage(normalizeWikiTitle(fallbackTitle || name));
-      if (w) imgEl.src = w;
-    };
-    return;
-  }
+  if (aid) { imgEl.src = `/api/rblx-thumb?id=${aid}`; return; }
   const wTitle = normalizeWikiTitle(fallbackTitle || name);
   const key = "wiki:" + wTitle.toLowerCase();
   if (imgCache[key]) { imgEl.src = imgCache[key]; return; }
-  fetchWikiImage(wTitle).then(u => { if (u) imgEl.src = u; });
+  fetchWikiImage(wTitle).then(u => { if (u) imgEl.src = u; else imgEl.style.visibility = "hidden"; });
 }
 
 function fmt(n) {
@@ -961,9 +947,12 @@ function fmtTime(sec) {
   return [Math.floor(sec/3600), Math.floor((sec%3600)/60), sec%60].map(v => String(v).padStart(2,"0")).join(":");
 }
 const tip = document.getElementById("tip");
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
 function bindTip(el, title, lines) {
   el.onmouseenter = e => {
-    tip.innerHTML = `<strong>${title}</strong>` + (lines || []).map(l => `<div class="stat">${l}</div>`).join("");
+    tip.innerHTML = `<strong>${escapeHtml(title)}</strong>` + (lines || []).map(l => `<div class="stat">${escapeHtml(l)}</div>`).join("");
     tip.style.display = "block";
     tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + "px";
     tip.style.top = Math.min(window.innerHeight - 140, e.clientY + 14) + "px";
@@ -1008,7 +997,7 @@ function renderState(s) {
   const banner = document.getElementById("syncBanner");
   if (hasData) {
     banner.className = "sync-banner ok";
-    banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 20s" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
+    banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 20s" : "Last synced data"}${s.field ? ` · ${escapeHtml(s.field)}` : ""}${s.task ? ` · ${escapeHtml(s.task)}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
   } else if (hasKey) {
     banner.className = "sync-banner";
     banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
@@ -1044,11 +1033,11 @@ function renderState(s) {
 
   renderAmulets(s?.amulets || []);
   renderBlender(s?.blender || null);
-  renderPlanters(s?.planters || []);
+  renderPlanters(s?.planters || [], s?.plantersAvailable);
   renderGuidingStar(s?.guidingStar || []);
   renderLogs(s?.logs || []);
-  renderNectars(s?.nectars || {});
-  renderHive(s?.hive || []);
+  renderNectars(s?.nectars || {}, s?.nectarsAvailable);
+  renderHive(s?.hive || [], s?.hiveAvailable);
   renderOverview(s, hasData);
   drawCharts();
 
@@ -1096,21 +1085,34 @@ function renderBlender(bl) {
   const wrap = document.getElementById("blenderWrap");
   if (!bl || !bl.item) { wrap.innerHTML = `<div class="empty">Waiting for blender data.</div>`; return; }
   const done = Number(bl.done) || 0, total = Math.max(1, Number(bl.total) || 1);
-  wrap.innerHTML = `<div class="blender-row"><div class="icon-box"><img id="blenderImg" alt=""></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>${bl.item}</span><span class="mono" style="color:var(--am)">${done.toLocaleString()} / ${total.toLocaleString()}</span></div><div class="prog"><div style="width:${Math.min(100,(done/total)*100).toFixed(1)}%"></div></div><div style="font-size:11px;color:var(--mu)">${bl.timeLeft ? bl.timeLeft + " left" : (bl.timeLeftSec ? fmtTime(bl.timeLeftSec) + " left" : "")}</div></div></div>`;
+  wrap.innerHTML = `<div class="blender-row"><div class="icon-box"><img id="blenderImg" alt=""></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>${escapeHtml(bl.item)}</span><span class="mono" style="color:var(--am)">${done.toLocaleString()} / ${total.toLocaleString()}</span></div><div class="prog"><div style="width:${Math.min(100,(done/total)*100).toFixed(1)}%"></div></div><div style="font-size:11px;color:var(--mu)">${bl.timeLeft ? escapeHtml(bl.timeLeft) + " left" : (bl.timeLeftSec ? fmtTime(bl.timeLeftSec) + " left" : "")}</div></div></div>`;
   attachImg(document.getElementById("blenderImg"), { name: bl.item, assetId: bl.assetId, url: bl.iconUrl });
 }
-function renderPlanters(planters) {
+function renderPlanters(planters, available) {
   const card = document.getElementById("plantersCard"), wrap = document.getElementById("plantersWrap");
-  if (!planters.length) { card.style.display = "none"; return; }
+  if (!Array.isArray(planters) || !planters.length) {
+    if (available === false) {
+      card.style.display = "block";
+      wrap.innerHTML = `<div class="empty">Planter data is unavailable from the current game client or executor.</div>`;
+    } else if (available === true) {
+      card.style.display = "block";
+      wrap.innerHTML = `<div class="empty">No active owned planters detected.</div>`;
+    } else {
+      card.style.display = "none";
+    }
+    return;
+  }
   card.style.display = "block"; wrap.innerHTML = "";
   planters.forEach(p => {
     const el = document.createElement("div");
     el.className = "planter-card";
-    el.innerHTML = `<div class="planter-icons"><img class="main" alt="">${p.nectar ? `<img class="sub n-img" alt="">` : ""}${p.field ? `<img class="sub f-img" alt="">` : ""}</div><div class="mono" style="font-size:12.5px;font-weight:800;color:var(--am)">${Math.round(Number(p.pct)||0)}%</div>`;
+    const pct = Math.max(0, Math.min(100, Number(p.pct ?? p.growthPct) || 0));
+    const status = p.status || (pct >= 100 ? "Ready" : p.smoking ? "Puffshroom" : "Growing");
+    el.innerHTML = `<div class="planter-icons"><img class="main" alt="">${p.nectar ? `<img class="sub n-img" alt="">` : ""}${p.field ? `<img class="sub f-img" alt="">` : ""}</div><div class="mono" style="font-size:12.5px;font-weight:800;color:var(--am)">${Math.round(pct)}%</div><div class="planter-status">${escapeHtml(status)}</div>`;
     attachImg(el.querySelector(".main"), { name: p.name || p.planter, assetId: p.assetId, url: p.iconUrl });
     if (p.nectar) attachImg(el.querySelector(".n-img"), { name: p.nectar + " Nectar" });
     if (p.field) attachImg(el.querySelector(".f-img"), { name: p.field });
-    bindTip(el, p.name || p.planter || "Planter", [p.field && `Field: ${p.field}`, p.nectar && `Nectar: ${p.nectar}`, `Growth: ${Math.round(Number(p.pct)||0)}%`].filter(Boolean));
+    bindTip(el, p.name || p.planter || "Planter", [p.field && `Field: ${p.field}`, p.nectar && `Nectar: ${p.nectar}`, `Growth: ${Math.round(pct)}%`, `Status: ${status}`].filter(Boolean));
     wrap.appendChild(el);
   });
 }
@@ -1134,39 +1136,72 @@ function renderGuidingStar(gs) {
 }
 function renderLogs(logs) {
   const tb = document.getElementById("logBody");
-  if (!logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
-  tb.innerHTML = logs.slice(0, 40).map(l => `<tr><td class="mono">${l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")}</td><td>${typeof l === "string" ? l : (l.msg || l.message || "")}</td></tr>`).join("");
+  if (!Array.isArray(logs) || !logs.length) { tb.innerHTML = `<tr><td colspan="2" style="color:var(--mu);text-align:center;padding:14px">No logs yet.</td></tr>`; return; }
+  tb.innerHTML = logs.slice(-40).reverse().map(l => {
+    const time = l && typeof l === "object" ? (l.ts ? new Date(l.ts).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : (l.time || "")) : "";
+    const msg = typeof l === "string" ? l : (l?.text || l?.msg || l?.message || "");
+    return `<tr><td class="mono">${time}</td><td>${String(msg).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}</td></tr>`;
+  }).join("");
 }
-function renderNectars(nectars) {
+function renderNectars(nectars, available) {
   const wrap = document.getElementById("nectarWrap");
   const entries = Object.entries(nectars || {});
-  if (!entries.length) { wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">Waiting for nectar levels.</div>`; return; }
+  if (!entries.length) {
+    wrap.innerHTML = `<div class="empty" style="grid-column:1/-1">${available === false ? "Nectar UI data is unavailable." : "Waiting for nectar levels."}</div>`;
+    return;
+  }
   wrap.innerHTML = "";
   entries.forEach(([name, rawVal]) => {
-    const val = typeof rawVal === "object" ? Number(rawVal.pct) || 0 : Number(rawVal) || 0;
-    const pct = val > 100 ? Math.min(100, (val / 86400) * 100) : Math.max(0, Math.min(100, val));
+    const obj = rawVal && typeof rawVal === "object" ? rawVal : null;
+    let hours = obj && Number.isFinite(Number(obj.hours)) ? Math.max(0, Math.min(24, Number(obj.hours))) : null;
+    let pct;
+    if (obj && Number.isFinite(Number(obj.pct))) pct = Math.max(0, Math.min(100, Number(obj.pct)));
+    else if (hours !== null) pct = hours / 24 * 100;
+    else {
+      const val = Number(rawVal) || 0;
+      if (val > 100) { hours = Math.max(0, Math.min(24, val / 3600)); pct = hours / 24 * 100; }
+      else if (val <= 24) { hours = Math.max(0, val); pct = hours / 24 * 100; }
+      else pct = Math.max(0, Math.min(100, val));
+    }
+    if (hours === null) hours = pct / 100 * 24;
     const div = document.createElement("div");
-    div.className = "ring";
-    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>`;
+    div.className = "nectar-card";
+    div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${hours.toFixed(1)}h</div>`;
     attachImg(div.querySelector("img"), { name: name + " Nectar" });
-    bindTip(div, name + " Nectar", [`${Math.round(pct)}%`]);
+    bindTip(div, name + " Nectar", [`Remaining: ${hours.toFixed(2)} hours`, `Duration: ${Math.round(pct)}% of 24 hours`]);
     wrap.appendChild(div);
   });
 }
-function renderHive(hive) {
+function renderHive(hive, available) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
-  if (!hive.length) { meta.textContent = "Gold border = gifted · Hover bee for details"; wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`; return; }
+  if (!Array.isArray(hive) || !hive.length) {
+    meta.textContent = "Gold border = gifted · Hover bee for details";
+    const message = available === false ? "Hive data is unavailable from the current game client." : available === true ? "No occupied hive cells detected." : "Connect your Dashboard Key to load your live hive.";
+    wrap.innerHTML = `<div class="empty">${message}</div>`;
+    return;
+  }
   meta.textContent = `${hive.length} bees · ${hive.filter(b => b && b.gifted).length} gifted · Hover bee for details`;
   const grid = document.createElement("div");
   grid.className = "hive-wrap";
-  const cols = 5, rows = Math.ceil(hive.length / cols);
-  for (let col = 0; col < cols; col++) {
+  const hasCoords = hive.every(b => Number.isFinite(Number(b?.x)) && Number.isFinite(Number(b?.y)));
+  let columns;
+  if (hasCoords) {
+    const grouped = new Map();
+    hive.forEach(b => {
+      const x = Number(b.x), y = Number(b.y);
+      if (!grouped.has(x)) grouped.set(x, []);
+      grouped.get(x).push(b);
+    });
+    columns = [...grouped.entries()].sort((a,b) => a[0]-b[0]).map(([x, bees]) => bees.sort((a,b) => Number(a.y)-Number(b.y)));
+  } else {
+    const cols = 5, rows = Math.ceil(hive.length / cols);
+    columns = Array.from({length:cols}, (_, col) => hive.slice(col*rows, (col+1)*rows));
+  }
+  columns.forEach((bees, col) => {
     const cd = document.createElement("div");
     cd.className = "hex-col" + (col % 2 ? " odd" : "");
-    for (let row = 0; row < rows; row++) {
-      const b = hive[col * rows + row];
-      if (!b) continue;
-      const beeName = b.bee || b.name || "Basic Bee";
+    bees.forEach(b => {
+      const beeName = b.bee || b.name || b.beeType || "Basic Bee";
       const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
       const d = document.createElement("div");
       d.className = "hex" + (b.gifted ? " gifted" : "");
@@ -1174,36 +1209,42 @@ function renderHive(hive) {
       attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
       bindTip(d, wikiName, [`Level ${b.level || 1}${b.gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`].filter(Boolean));
       cd.appendChild(d);
-    }
+    });
     grid.appendChild(cd);
-  }
+  });
   wrap.innerHTML = ""; wrap.appendChild(grid);
 }
 function drawArea(id, vals, c1, c2, fillAlpha) {
   const cv = document.getElementById(id);
   if (!cv) return;
   const ctx = cv.getContext("2d");
-  const w = cv.width = cv.offsetWidth * 2 || 800, h = cv.height = 300;
+  const width = Math.max(320, cv.clientWidth || 800), height = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = width, h = height, left = 48, right = 12, top = 14, bottom = 28;
   ctx.clearRect(0, 0, w, h);
-  if (!vals || vals.length < 2) {
-    ctx.fillStyle = "rgba(155,147,181,0.7)";
-    ctx.font = "700 22px ui-monospace, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText("WAITING FOR LIVE HISTORY...", w / 2, h / 2);
-    return;
+  if (!Array.isArray(vals) || vals.length < 2) {
+    ctx.fillStyle = "rgba(155,147,181,0.7)"; ctx.font = "700 12px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText("WAITING FOR LIVE HISTORY...", w / 2, h / 2); return;
   }
-  const max = Math.max(...vals, 1);
-  ctx.beginPath();
-  vals.forEach((v, i) => {
-    const x = (i / (vals.length - 1)) * w, y = h - 18 - (v / max) * (h - 36);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
-  ctx.strokeStyle = c1; ctx.lineWidth = 4; ctx.stroke();
-  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, c1 + (fillAlpha || "66"));
-  g.addColorStop(1, c2 + "05");
-  ctx.fillStyle = g; ctx.fill();
+  const nums = vals.map(v => Number(v) || 0), min = Math.min(...nums), max = Math.max(...nums), span = max - min || Math.max(1, Math.abs(max) * .1);
+  const lo = Math.min(0, min), hi = max + span * .08, range = hi - lo || 1;
+  const plotW = w - left - right, plotH = h - top - bottom;
+  ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right"; ctx.fillStyle = "rgba(155,147,181,.8)";
+  for (let i = 0; i <= 4; i++) {
+    const y = top + plotH * i / 4, value = hi - range * i / 4;
+    ctx.strokeStyle = "rgba(155,147,181,.14)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(w-right, y); ctx.stroke();
+    ctx.fillText(fmt(value), left - 7, y + 3);
+  }
+  const pts = nums.map((v,i) => ({x:left + i / (nums.length - 1) * plotW, y:top + (hi-v) / range * plotH}));
+  ctx.beginPath(); pts.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
+  ctx.strokeStyle = c1; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.lineTo(pts[pts.length-1].x, top+plotH); ctx.lineTo(pts[0].x, top+plotH); ctx.closePath();
+  const gradient = ctx.createLinearGradient(0,top,0,top+plotH);
+  gradient.addColorStop(0, c1 + (fillAlpha || "66")); gradient.addColorStop(1, c2 + "05"); ctx.fillStyle = gradient; ctx.fill();
+  ctx.fillStyle = "rgba(155,147,181,.8)"; ctx.textAlign = "left"; ctx.fillText(`${Math.round((nums.length-1)*5/60)}m ago`, left, h-7);
+  ctx.textAlign = "center"; ctx.fillText(`${Math.round((nums.length-1)*2.5/60)}m`, left+plotW/2, h-7);
+  ctx.textAlign = "right"; ctx.fillText("now", w-right, h-7);
 }
 function drawCharts() {
   drawArea("honeyChart", currentState?.history?.honeyPerSec || [], activeTheme.am, activeTheme.am2, "66");
@@ -1245,7 +1286,9 @@ function calcBond() {
   const nextLevelTreats = Math.ceil(nextLevelReq / bpt);
   let totalBond = 0; for (let lv = cur; lv < tgt; lv++) totalBond += (BOND_REQ[lv] || 0);
   const treatsPerBee = Math.ceil(totalBond / bpt);
-  document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Honey (${bees} bees)</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(treatsPerBee*bees*10000)}</div></div><div><div class="kpi-lbl">Total Treats</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*bees)}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div><div><div class="kpi-lbl">Per Bee (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*10000)}</div></div></div>`;
+  const totalTreats = treatsPerBee * bees;
+  const nextLevelHoney = nextLevelTreats * 10000;
+  document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Next Level Bond (${cur} → ${cur+1})</div><div class="mono" style="font-size:18px;font-weight:900;color:var(--am)">${fmt(nextLevelReq)}</div></div><div><div class="kpi-lbl">Treats for Next Level / Bee</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(nextLevelTreats)}</div></div><div><div class="kpi-lbl">Honey for Next Level / Bee</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(nextLevelHoney)}</div></div><div><div class="kpi-lbl">Total Bond (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(totalBond)}</div></div><div><div class="kpi-lbl">Total Treats (${bees} bees)</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(totalTreats)}</div></div><div><div class="kpi-lbl">Total Honey (${bees} bees)</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(totalTreats*10000)}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div><div><div class="kpi-lbl">Treats / Bee (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee)}</div></div></div>`;
 }
 function initRecipes() {
   const sel = document.getElementById("recSelect");
@@ -1294,10 +1337,19 @@ async function fetchLiveState() {
   const key = getApiKey();
   if (!key || location.protocol === "file:") { renderState(null); return; }
   try {
-    const res = await fetch(`/api/state?key=${encodeURIComponent(key)}`);
-    if (!res.ok) return;
+    const res = await fetch("/api/state", { headers: { "x-api-key": key }, cache: "no-store" });
+    if (res.status === 401) {
+      renderState(null);
+      const status = document.getElementById("keyStatus");
+      if (status) status.textContent = "This key is not registered by the relay. Generate a new Dashboard Key.";
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     renderState(await res.json());
-  } catch {}
+  } catch (error) {
+    const status = document.getElementById("keyStatus");
+    if (status) status.textContent = `Relay connection failed: ${error.message}`;
+  }
 }
 async function generateDashboardKey() {
   const status = document.getElementById("keyStatus");
@@ -1315,12 +1367,7 @@ async function generateDashboardKey() {
       }
     }
   } catch {}
-  const chars = "abcdef0123456789"; let k = "vytx_";
-  for (let i = 0; i < 32; i++) k += chars[Math.floor(Math.random()*chars.length)];
-  localStorage.setItem(KEY_STORAGE, k);
-  document.getElementById("apiKeyInput").value = k;
-  document.getElementById("apiKeyInput").type = "text";
-  status.textContent = "Dashboard Key generated locally — host the dashboard to enable live sync.";
+  status.textContent = "The server did not issue a key. Start or repair the relay server, then try again. No local placeholder key was created.";
 }
 function toggleKeyVis() { const i = document.getElementById("apiKeyInput"); i.type = i.type === "password" ? "text" : "password"; }
 function copyKey() {
