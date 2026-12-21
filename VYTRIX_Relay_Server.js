@@ -147,6 +147,18 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
+  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
+    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        return res.end();
+      }
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
+      res.end(data);
+    });
+    return;
+  }
+
   if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
     if (!fs.existsSync(LOGO_FILE)) return sendJson(res, 404, { error: "VYTRIX logo file not found" });
     res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });

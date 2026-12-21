@@ -1423,7 +1423,7 @@ async function generateDashboardKey() {
     }
   } catch {}
   const chars = "abcdef0123456789"; let k = "vytx_";
-  for (let i = 0; i < 32; i++) k += chars[Math.floor(Math.random()*chars.length)];
+  for (let i = 0; i < 6; i++) k += chars[Math.floor(Math.random()*chars.length)];
   localStorage.setItem(KEY_STORAGE, k);
   document.getElementById("apiKeyInput").value = k;
   document.getElementById("apiKeyInput").type = "text";
