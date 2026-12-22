@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>mist-v4 Dashboard</title>
+<title>VYTRIX Dashboard</title>
 <style>
   :root {
     --bg0: #0a0710;
@@ -200,28 +200,59 @@
   .ring-c .inner { width: 44px; height: 44px; border-radius: 99px; background: var(--pn); display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .ring-c .inner img { width: 30px; height: 30px; object-fit: contain; }
   canvas.chart { width: 100%; height: 150px; display: block; border-radius: 4px; background: color-mix(in srgb, var(--bg0) 80%, transparent); border: 1px solid var(--bd); }
-  .hive-wrap { display:grid; grid-template-columns:repeat(5,minmax(52px,64px)); grid-auto-rows:58px; gap:5px 6px; justify-content:center; padding:12px 6px; overflow-x:auto; }
-  .hex-col { display: flex; flex-direction: column; gap: 5px; }
-  .hex-col.odd { margin-top: 26px; }
-  .hex {
-    position: relative; width: 56px; height: 50px;
-    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
-    background: var(--bd); display: flex; align-items: center; justify-content: center; cursor: pointer;
-  }
-  .hex:hover { transform: scale(1.1); z-index: 2; }
-  .hex.gifted { background: linear-gradient(135deg, #ffd166, #d97706); }
-  .hex-inner {
-    width: 50px; height: 44px;
-    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
-    background: var(--bg0); display: flex; align-items: center; justify-content: center; overflow: hidden;
-  }
-  .hex-inner img { width: 40px; height: 40px; object-fit: contain; }
-   .img-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--mu); font-size:11px; font-weight:900; letter-spacing:.4px; }
-  .hex-lv {
-    position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,.85); color: #fff; font-size: 9px; font-weight: 800;
-    padding: 0 4px; border-radius: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
+  .img-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:var(--mu); font-size:11px; font-weight:900; letter-spacing:.4px; }
+  /* Hive Layout: dark gold Natro-style panel */
+  .hive-shell { background: radial-gradient(1100px 520px at 50% 0%, #1b1609, #0a0a08 72%); border: 1px solid #2d2510; border-radius: 16px; padding: 20px 26px 28px; color: #f4efe2; }
+  .hive-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px; }
+  .hive-head h2 { margin:0; font-size:26px; letter-spacing:-.5px; color:#fff; font-weight:800; }
+  .hive-head p { margin:3px 0 0; color:#b9b29c; font-size:13px; }
+  .hive-head-btns { display:flex; gap:8px; }
+  .hbtn { background:#191712; color:#f4efe2; border:1px solid #34301f; border-radius:10px; padding:7px 13px; font-weight:700; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:7px; }
+  .hbtn:hover { background:#242116; }
+  .hbtn-x { width:32px; justify-content:center; padding:7px 0; font-size:15px; line-height:1; }
+  .hive-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px, 430px); gap:22px; align-items:start; }
+  @media (max-width: 860px){ .hive-layout { grid-template-columns:1fr; } }
+  .hive-board { background: linear-gradient(180deg,#17140b,#0f0e09); border:1px solid #2f2812; border-radius:16px; padding:22px 14px; display:flex; justify-content:center; overflow-x:auto; min-height:300px; }
+  .hive-cols { display:flex; gap:5px; }
+  .hive-col { display:flex; flex-direction:column; gap:5px; }
+  .hive-col.odd { margin-top:27px; }
+  .hex { position:relative; width:64px; height:56px; display:flex; align-items:center; justify-content:center; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background:#e0b41c; cursor:pointer; transition:transform .12s ease; flex:0 0 auto; }
+  .hex:hover { transform:scale(1.08); z-index:2; }
+  .hex .hex-in { position:absolute; inset:3px; clip-path:inherit; display:flex; align-items:center; justify-content:center; background: var(--hexc, #7ea6ff); }
+  .hex .hex-in img { width:40px; height:40px; object-fit:contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .hex.gifted { background: linear-gradient(135deg,#ffe066,#c98a0a); }
+  .hex.gifted .hex-in { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+  .hex-lv { position:absolute; left:8px; bottom:4px; z-index:3; font-size:11px; font-weight:900; color:#241a02; background:rgba(255,255,255,.62); border-radius:6px; padding:0 4px; line-height:14px; pointer-events:none; }
+  .hive-side { background: linear-gradient(180deg,#1a1509,#100e08); border:1px solid #3a2f12; border-radius:16px; padding:18px; }
+  .hive-side-title { font-size:21px; font-weight:800; color:#fff; margin-bottom:12px; }
+  .hive-comp { display:flex; flex-direction:column; gap:8px; max-height:640px; overflow-y:auto; padding-right:6px; }
+  .comp-row { display:flex; align-items:center; gap:10px; padding:9px 12px; background:#1c1910; border:1px solid #2b2617; border-radius:12px; }
+  .comp-ico { width:36px; height:36px; border-radius:50%; background:#0b0b08; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 36px; }
+  .comp-ico img { width:30px; height:30px; object-fit:contain; }
+  .comp-name { flex:1; font-weight:800; font-size:14px; color:#f4efe2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .comp-count { font-family: ui-monospace, Menlo, monospace; font-size:12px; font-weight:800; color:#f6c945; background:#26200f; border:1px solid #3d3216; border-radius:7px; padding:2px 7px; }
+  .comp-count.gift { color:#ffe89a; }
+  .bond-box { display:flex; flex-wrap:wrap; gap:10px 26px; padding:12px 16px; border:1px solid var(--bd); border-radius:12px; margin:4px 0 18px; background:color-mix(in srgb, var(--c1) 55%, transparent); }
+  .bond-buff { display:flex; flex-direction:column; gap:3px; min-width:130px; font-size:12px; color:var(--mu); }
+  .bond-buff b { font-size:16px; color:var(--tx); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-buff b.on { color: var(--gn); }
+  .bond-buff b.off { color: var(--mu); }
+  .bond-plan-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:6px 0 12px; }
+  .bond-plan-head h4 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.3px; }
+  .bond-plan-head span { color:var(--mu); font-size:12px; }
+  .bond-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .bond-kpi { background:color-mix(in srgb, var(--c1) 60%, transparent); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; }
+  .bond-kpi .lbl { font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--mu); font-weight:800; }
+  .bond-kpi .val { font-size:24px; font-weight:800; margin-top:4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-kpi .sub { font-size:11px; color:var(--mu); margin-top:2px; }
+  .bond-kpi.red .val { color: var(--rd); }
+  .bond-kpi.gold .val { color: var(--am); }
+  .bond-table { width:100%; border-collapse:collapse; }
+  .bond-table th { text-align:left; font-size:11px; color:var(--mu); text-transform:uppercase; letter-spacing:.5px; padding:9px 8px; border-bottom:1px solid var(--bd); }
+  .bond-table td { padding:10px 8px; border-bottom:1px solid color-mix(in srgb, var(--bd) 55%, transparent); font-size:13px; }
+  .bond-table td.num { text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bond-table td.lvl { font-weight:700; }
+  .bond-table td.muted { color:var(--mu); text-align:right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
   label { display: block; font-size: 10px; color: var(--mu); font-weight: 800; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
   input[type=number], input[type=text], input[type=password], select {
@@ -514,7 +545,7 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><img id="logoStar" class="logo-img" src="" alt="mist-v4 logo"><span>mist-v4</span></div>
+    <div class="logo"><span id="logoStar" class="logo-img" role="img" aria-label="VYTRIX logo"></span><span>VYTRIX</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -542,7 +573,7 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
 
 <div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
 <div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
-<div id="boot"><div class="bt"><span id="bootStar"></span>mist-v4</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>VYTRIX</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
 <main>
   <div class="topbar">
     <div class="pagehead">
@@ -554,14 +585,14 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
       <img class="avatar" id="acctAvatar" alt="" style="display:none">
       <div>
         <h1><span class="dot"></span><span id="acctName">Not Connected</span></h1>
-        <div style="font-size:11.5px;color:var(--mu)" id="acctSub">Generate a Dashboard Key and paste it into your script's Webhook tab.</div>
+        <div style="font-size:11.5px;color:var(--mu)" id="acctSub">Generate a Dashboard Key and paste it into your script's Dashboard tab.</div>
       </div>
       <button class="btn-w" onclick="fetchLiveState()" style="margin-left:14px">Refresh</button>
     </div>
   </div>
 
   <div class="sync-banner" id="syncBanner">
-    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Webhook</b>. Choose your look with the <b>Theme</b> button.</span>
+    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Dashboard</b>. Choose your look with the <b>Theme</b> button.</span>
     <button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>
   </div>
 
@@ -654,7 +685,7 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
 
   <section class="page" id="page-graphs">
     <div class="card">
-      <h3>Graphs <span>Natro layout · live history</span></h3>
+      <h3>Graphs <span>Live VYTRIX telemetry · last hour</span></h3>
       <img id="natroCard" alt="Graphs" hidden style="width:100%;display:block;border-radius:14px">
       <div id="natroEmpty" class="empty">Connect your Dashboard Key to see graphs.</div>
       <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
@@ -668,46 +699,66 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
   </section>
 
   <section class="page" id="page-hive">
-    <div class="card">
-      <h3>Hive Layout <span id="hiveMeta">Gold border = gifted · Hover bee for details</span><button class="chip" style="margin-left:auto" onclick="openHiveBuilder()">Open in Hive Builder</button></h3>
-      <div id="hiveGridWrap">
-        <div class="empty">Connect your Dashboard Key to load your live hive.</div>
+    <div class="hive-shell">
+      <div class="hive-head">
+        <div>
+          <h2>Hive Layout</h2>
+          <p id="hiveMeta">Current hive composition</p>
+        </div>
+        <div class="hive-head-btns">
+          <button class="hbtn" id="hiveShareBtn" onclick="shareHive()">Share</button>
+          <button class="hbtn hbtn-x" onclick="go('home')" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="hive-layout">
+        <div class="hive-board" id="hiveGridWrap">
+          <div class="empty">Connect your Dashboard Key to load your live hive.</div>
+        </div>
+        <aside class="hive-side">
+          <div class="hive-side-title">Hive Composition</div>
+          <div class="hive-comp" id="hiveComposition"></div>
+        </aside>
       </div>
     </div>
   </section>
 
   <section class="page" id="page-bond">
     <div class="card">
-      <h3>Bond / Level Calculator <span>Up to +5 levels ahead</span></h3>
+      <h3>Bond Calculator <span id="bondHiveMeta">Whole-hive leveling plan · synced live from your hive</span></h3>
       <div class="form-row">
         <div>
-          <label>Your bee &amp; level (from your hive)</label>
-          <select id="bondBee" onchange="pickBondBee()" style="margin-bottom:8px"></select><input type="number" id="bondCur" min="1" max="24" value="1" oninput="calcBond()">
-        </div>
-        <div>
-          <label>Target Level (max +5)</label>
-          <select id="bondTgt" onchange="calcBond()"></select>
-        </div>
-        <div>
-          <label>Number of Bees</label>
-          <input type="number" id="bondBees" min="1" max="50" value="50" oninput="calcBond()">
-        </div>
-      </div>
-      <div id="activeBondBuffs"></div>
-      <div class="form-row" style="margin-top:6px">
-        <div>
-          <label>Moon Amulet Bond From Treats (%) <span style="color:var(--gn);font-weight:700">(Auto-Synced)</span></label>
-          <input type="number" id="moonBondPct" min="0" max="10" value="0" readonly>
-        </div>
-        <div>
-          <label>Gifted Puppy Bee Active</label>
-          <select id="hasPuppy" onchange="calcBond()">
-            <option value="0">No</option>
-            <option value="20">Yes (+20%)</option>
+          <label>Load Hive From</label>
+          <select id="bondSource" onchange="calcBond()">
+            <option value="live">Live synced hive</option>
+            <option value="manual">Manual plan (no hive data)</option>
           </select>
         </div>
+        <div>
+          <label>Target Hive Level (all bees)</label>
+          <input type="number" id="bondTargetLevel" min="2" max="24" value="18" oninput="calcBond()">
+        </div>
+        <div>
+          <label>Treats You Have (auto from inventory)</label>
+          <input type="number" id="bondTreatsHave" min="0" value="0" oninput="calcBond()">
+        </div>
+        <div>
+          <label>Custom Bond Bonus (%)</label>
+          <input type="number" id="bondCustomBonus" min="0" max="500" value="0" oninput="calcBond()">
+        </div>
       </div>
-      <div class="result-box" id="bondOut"></div>
+      <div class="form-row" id="bondManualRow" style="display:none">
+        <div>
+          <label>Manual bees at Level 1</label>
+          <input type="number" id="bondManualBees" min="1" max="50" value="40" oninput="calcBond()">
+        </div>
+      </div>
+      <div class="bond-box" id="bondBuffBox">
+        <div class="bond-buff"><span>Treat Value</span><b id="bondTreatValue">10.0</b></div>
+        <div class="bond-buff"><span>Gifted Puppy</span><b id="bondPuppyState">✕ Inactive</b></div>
+        <div class="bond-buff"><span>Moon Amulet</span><b id="bondMoonState">✕ Inactive</b></div>
+      </div>
+      <div class="bond-plan-head"><h4>Hive Leveling Plan</h4><span id="bondPlanMeta"></span></div>
+      <div id="bondOut"></div>
     </div>
   </section>
 
@@ -750,7 +801,7 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
   <section class="page" id="page-apikey">
     <div class="card">
       <h3>Dashboard Key</h3>
-      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>mist-v4</b> script to link your stats, hive, amulets, theme, and animated background.</p>
+      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>VYTRIX</b> script to link your stats, hive, amulets, theme, and animated background.</p>
       <label>Your Dashboard Key</label>
       <div class="key-box">
         <input type="password" id="apiKeyInput" readonly placeholder="Click Generate Dashboard Key">
@@ -761,8 +812,8 @@ main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important
       <div id="keyStatus" style="font-size:11.5px;color:var(--gn);margin-top:8px;min-height:16px"></div>
       <ol class="steps">
         <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
-        <li>Open <b>mist-v4</b> in-game and go to the <b>Webhook</b> tab.</li>
-        <li>Paste the key into <b>Dashboard Key</b> — syncs automatically every <b>1 minute</b>.</li>
+        <li>Open <b>VYTRIX</b> in-game and go to the <b>Dashboard</b> tab.</li>
+        <li>Paste the key into <b>Dashboard Key</b> — it syncs live every second.</li>
       </ol>
       <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
     </div>
@@ -1028,86 +1079,131 @@ function normalizeWikiTitle(name) {
   if (l === "inv" || l === "invigorating") return "Invigorating Nectar";
   return n;
 }
+const wikiNeg = new Set();
+function wikiScore(pageTitle, title) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "").replace(/[^a-z0-9]/g, "");
+  const target = norm(title), n = norm(pageTitle);
+  if (!target || !n) return -1;
+  if (n === target) return 100;
+  if (n === target + "icon" || n === target + "bee" || n === target + "token") return 92;
+  if (n.startsWith(target) && n.length <= target.length + 10) return 70;
+  if (n.includes(target) && !/stamp|hivesticker|outline|profile|design|meme|generator/.test(n)) return 35;
+  return -1;
+}
+const WIKI_EXTS = /\.(png|jpe?g|webp|gif)$/i;
+const WIKI_VARIANTS = [[".png", 100], [" Icon.png", 95], [" Item.png", 90], [" Bee.png", 85], [" Token.png", 80]];
+function wikiPageUrl(page) {
+  const t = String(page?.title || "");
+  if (!WIKI_EXTS.test(t)) return null;
+  if (/hivesticker|stamp|outline|builder|shop|meme|generator|discord|profile/i.test(t)) return null;
+  const info = (page.imageinfo || [])[0];
+  return info?.thumburl || info?.url || null;
+}
 async function fetchWikiImage(title) {
   if (!title) return null;
   const key = "wiki:" + title.toLowerCase();
   if (imgCache[key]) return imgCache[key];
+  if (wikiNeg.has(key)) return null;
   if (inFlightImg.has(key)) return inFlightImg.get(key);
   const p = (async () => {
     try {
-      const res = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=pageimages&pithumbsize=160&titles=${encodeURIComponent(title)}&format=json&origin=*`);
-      const data = await res.json();
-      let url = Object.values(data?.query?.pages || {})[0]?.thumbnail?.source || null;
-      if (!url) {
-        const sRes = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&list=search&srnamespace=6&srlimit=1&srsearch=${encodeURIComponent(title)}&format=json&origin=*`);
-        const fileTitle = (await sRes.json())?.query?.search?.[0]?.title;
-        if (fileTitle) {
-          const iRes = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&titles=${encodeURIComponent(fileTitle)}&prop=imageinfo&iiprop=url&iiurlwidth=160&format=json&origin=*`);
-          const info = Object.values((await iRes.json())?.query?.pages || {})[0]?.imageinfo?.[0];
-          url = info?.thumburl || info?.url || null;
+      let url = null;
+      // 1) Exact file names only: "<Name>.png", "<Name> Icon.png", ... This avoids
+      //    picking field/quest/audio files that only contain the word.
+      const exactTitles = WIKI_VARIANTS.map(v => "File:" + title + v[0]).join("|");
+      const exRes = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=imageinfo&iiprop=url&iiurlwidth=160&titles=${encodeURIComponent(exactTitles)}&format=json&origin=*`);
+      const exData = await exRes.json();
+      let best = null, bestScore = -1;
+      for (const page of Object.values(exData?.query?.pages || {})) {
+        const t = String(page.title || "").replace(/^File:/i, "").toLowerCase();
+        for (const [suffix, score] of WIKI_VARIANTS) {
+          if (t === (title + suffix).toLowerCase() && score > bestScore && wikiPageUrl(page)) { best = page; bestScore = score; }
         }
       }
-      if (url) { imgCache[key] = url; saveImgCache(); }
-      return url;
-    } catch { return null; }
+      url = best ? wikiPageUrl(best) : null;
+      // 2) Ranked file search (namespace 6) when there is no exact file.
+      if (!url) {
+        const res = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(title)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=160&format=json&origin=*`);
+        const data = await res.json();
+        best = null; bestScore = -1;
+        for (const page of Object.values(data?.query?.pages || {})) {
+          const u = wikiPageUrl(page);
+          if (!u) continue;
+          const score = wikiScore(String(page.title || "").replace(/^File:/i, ""), title);
+          if (score > bestScore) { bestScore = score; best = page; }
+        }
+        url = bestScore >= 35 && best ? wikiPageUrl(best) : null;
+      }
+      // 3) Article lead image as the last resort.
+      if (!url) {
+        const res2 = await fetch(`https://bee-swarm-simulator.fandom.com/api.php?action=query&redirects=1&prop=pageimages&pithumbsize=160&titles=${encodeURIComponent(title)}&format=json&origin=*`);
+        const p2 = Object.values((await res2.json())?.query?.pages || {})[0];
+        url = p2?.thumbnail?.source || null;
+      }
+      if (url) { imgCache[key] = url; saveImgCache(); return url; }
+      wikiNeg.add(key);
+      return null;
+    } catch { wikiNeg.add(key); return null; }
     finally { inFlightImg.delete(key); }
   })();
   inFlightImg.set(key, p);
   return p;
 }
 function natroIconKey(n) { return String(n || "").replace(/[^A-Za-z0-9]/g, ""); }
+const ICON_KINDS = new Set(["planter", "nectar", "field", "item", "buff", "amulet", "bee", "natro", "auto"]);
 function attachImg(imgEl, opts = {}) {
-  const key = natroIconKey(opts.name);
-  if (key && !opts.url && !opts.assetId && location.protocol !== "file:") {
-    const fallbacks = [
-      `/assets/planters/${encodeURIComponent(opts.name || key)}.png`,
-      `/assets/nectars/${String(key).toLowerCase()}.png`,
-      `/assets/fields/${String(key).toLowerCase()}.png`
-    ];
-    let idx = 0;
-    imgEl.onerror = () => {
-      if (idx < fallbacks.length) {
-        imgEl.src = fallbacks[idx++];
-      } else {
-        imgEl.onerror = null;
-        attachImgBase(imgEl, opts);
-      }
-    };
-    imgEl.src = `/assets/natro/${key}.png`;
-    return;
+  const name = String(opts.name || opts.fallbackTitle || "").trim();
+  const kind = ICON_KINDS.has(String(opts.kind || "").toLowerCase()) ? String(opts.kind).toLowerCase() : "auto";
+  const clean = natroIconKey(name);
+  const queue = [];
+  const natro = (n, k) => `/assets/natro/${encodeURIComponent(natroIconKey(n))}.png?kind=${encodeURIComponent(k)}`;
+  if (opts.url && /^https?:\/\//i.test(opts.url)) queue.push(opts.url);
+  const aid = extractAssetId(opts.assetId || opts.url);
+  if (aid) queue.push(`/api/rblx-thumb?id=${aid}`);
+  const http = location.protocol !== "file:";
+  if (http && clean) {
+    if (kind === "nectar") queue.push(natro(name.replace(/\s*Nectar$/i, "") + " Nectar", "nectar"), natro(name, "nectar"));
+    else if (kind === "planter") queue.push(natro(name, "planter"));
+    else if (kind === "buff") queue.push(natro(name, "buff"));
+    else if (kind === "item") queue.push(natro(name, "item"));
+    else if (kind === "field" || kind === "bee" || kind === "amulet") { /* wiki artwork is more accurate */ }
+    else if (kind === "natro") queue.push(natro(name, "natro"));
+    else if (!/\b(bee|amulet|field|patch|forest)\b/i.test(name)) queue.push(natro(name, "natro"));
   }
-  attachImgBase(imgEl, opts);
-}
-function attachImgBase(imgEl, { name, assetId, url, fallbackTitle }) {
-  imgEl.alt = name || "";
-  imgEl.addEventListener("load", () => { if (imgEl.naturalWidth === 0 && imgEl.getAttribute("src")) { imgEl.dispatchEvent(new Event("error")); } });
+  imgEl.alt = name;
+  imgEl.dataset.iconName = name;
+  imgEl.style.visibility = "";
   let triedWiki = false;
-  const showFallback = () => {
+  const fallback = () => {
     imgEl.onerror = null;
+    imgEl.onload = null;
     imgEl.style.display = "none";
     const parent = imgEl.parentElement;
     if (parent && !parent.querySelector(".img-fallback")) {
-      const fallback = document.createElement("span");
-      fallback.className = "img-fallback";
-      fallback.textContent = String(name || "?").replace(/\s*Bee$/i, "").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase() || "•";
-      parent.appendChild(fallback);
+      const badge = document.createElement("span");
+      badge.className = "img-fallback";
+      badge.textContent = String(name || "?").replace(/\s*Bee$/i, "").split(/\s+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase() || "•";
+      badge.setAttribute("aria-label", name);
+      badge.style.cssText = "display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--mu);font-size:11px;font-weight:900;letter-spacing:.4px;background:linear-gradient(135deg,#2a2740,#14121f);border-radius:8px";
+      parent.appendChild(badge);
     }
   };
   const tryWiki = async () => {
-    if (triedWiki) { showFallback(); return; }
+    if (triedWiki) { fallback(); return; }
     triedWiki = true;
-    const w = await fetchWikiImage(normalizeWikiTitle(fallbackTitle || name));
-    if (w) { imgEl.src = w; }
-    else showFallback();
+    const w = await fetchWikiImage(normalizeWikiTitle(opts.fallbackTitle || name));
+    if (w) {
+      imgEl.onerror = fallback;
+      imgEl.style.display = "";
+      imgEl.src = w;
+    } else fallback();
   };
-  imgEl.onerror = tryWiki;
-  if (url && /^https?:\/\//i.test(url)) { imgEl.src = url; return; }
-  const aid = extractAssetId(assetId || url);
-  if (aid) { imgEl.src = `/api/rblx-thumb?id=${aid}`; return; }
-  const wTitle = normalizeWikiTitle(fallbackTitle || name);
-  const key = "wiki:" + wTitle.toLowerCase();
-  if (imgCache[key]) { imgEl.src = imgCache[key]; return; }
-  tryWiki();
+  imgEl.onerror = () => {
+    if (queue.length) imgEl.src = queue.shift();
+    else tryWiki();
+  };
+  if (queue.length) imgEl.src = queue.shift();
+  else tryWiki();
 }
 
 function fmt(n) {
@@ -1184,16 +1280,16 @@ function renderState(s) {
     banner.innerHTML = `<span>${s.online ? "Connected" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
   } else if (hasKey) {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Key ready — paste it into <b>mist-v4 → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+    banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
   } else {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Webhook</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
+    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
   }
 
   document.getElementById("acctName").textContent = s?.username || (hasKey ? "Waiting for Script" : "Not Connected");
   document.getElementById("acctSub").textContent = hasData
     ? `${s.online ? "Online" : "Offline"}${s.updatedAt ? " · Updated " + new Date(s.updatedAt).toLocaleTimeString() : ""}`
-    : "Generate a Dashboard Key and paste it into your script's Webhook tab.";
+    : "Generate a Dashboard Key and paste it into your script's Dashboard tab.";
 
   const av = document.getElementById("acctAvatar");
   if (s?.avatarUrl) { av.src = s.avatarUrl; av.style.display = "block"; }
@@ -1229,12 +1325,8 @@ function renderState(s) {
     Object.entries(s.inventory).forEach(([k, v]) => { if (typeof v === "number") ownedState[k] = v; });
     buildRecipeInputs();
   }
-  if (s?.bondBuffs) {
-    document.getElementById("moonBondPct").value = Number(s.bondBuffs.moonAmulet) || 0;
-    document.getElementById("hasPuppy").value = s.bondBuffs.giftedPuppy ? "20" : "0";
-    calcBond();
-  }
-  if (Array.isArray(s?.hive) && s.hive.length) populateBondBees(s.hive);
+  updateBondInputs(s);
+  calcBond();
   if (s?.ticketCost > 0) {
     document.getElementById("tkCost").value = s.ticketCost;
     calcTickets();
@@ -1253,7 +1345,7 @@ function renderAmulets(amulets) {
     c.className = "amulet";
     c.style.borderColor = TIER_COLORS[tier] || TIER_COLORS[name] || "var(--am)";
     const img = document.createElement("img");
-    attachImg(img, { name, assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
+    attachImg(img, { name, kind: "amulet", assetId: item.assetId || item.iconId, url: item.iconUrl || item.image });
     c.appendChild(img);
     const lines = Array.isArray(item.stats) ? [...item.stats] : [];
     if (item.passive) lines.unshift(`Passive: ${item.passive}`);
@@ -1266,7 +1358,7 @@ function renderBlender(bl) {
   if (!bl || !bl.item) { wrap.innerHTML = `<div class="empty">Waiting for blender data.</div>`; return; }
   const done = Number(bl.done) || 0, total = Math.max(1, Number(bl.total) || 1);
   wrap.innerHTML = `<div class="blender-row"><div class="icon-box"><img id="blenderImg" alt=""></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700"><span>${bl.item}</span><span class="mono" style="color:var(--am)">${done.toLocaleString()} / ${total.toLocaleString()}</span></div><div class="prog"><div style="width:${Math.min(100,(done/total)*100).toFixed(1)}%"></div></div><div style="font-size:11px;color:var(--mu)">${bl.timeLeft ? bl.timeLeft + " left" : (bl.timeLeftSec ? fmtTime(bl.timeLeftSec) + " left" : "")}</div></div></div>`;
-  attachImg(document.getElementById("blenderImg"), { name: bl.item, assetId: bl.assetId, url: bl.iconUrl });
+  attachImg(document.getElementById("blenderImg"), { name: bl.item, kind: "item", assetId: bl.assetId, url: bl.iconUrl });
 }
 function renderPlanters(planters) {
   const card = document.getElementById("plantersCard"), wrap = document.getElementById("plantersWrap");
@@ -1276,9 +1368,9 @@ function renderPlanters(planters) {
     const el = document.createElement("div");
     el.className = "planter-card";
     el.innerHTML = `<div class="planter-icons"><img class="main" alt="">${p.nectar ? `<img class="sub n-img" alt="">` : ""}${p.field ? `<img class="sub f-img" alt="">` : ""}</div><div class="mono" style="font-size:12.5px;font-weight:800;color:var(--am)">${Math.round(Number(p.pct)||0)}%</div>`;
-    attachImg(el.querySelector(".main"), { name: p.name || p.planter, assetId: p.assetId, url: p.iconUrl });
-    if (p.nectar) attachImg(el.querySelector(".n-img"), { name: p.nectar + " Nectar" });
-    if (p.field) attachImg(el.querySelector(".f-img"), { name: p.field });
+    attachImg(el.querySelector(".main"), { name: p.name || p.planter, kind: "planter", assetId: p.assetId, url: p.iconUrl });
+    if (p.nectar) attachImg(el.querySelector(".n-img"), { name: p.nectar + " Nectar", kind: "nectar" });
+    if (p.field) attachImg(el.querySelector(".f-img"), { name: p.field, kind: "field" });
     bindTip(el, p.name || p.planter || "Planter", [p.field && `Field: ${p.field}`, p.nectar && `Nectar: ${p.nectar}`, `Growth: ${Math.round(Number(p.pct)||0)}%`].filter(Boolean));
     wrap.appendChild(el);
   });
@@ -1292,7 +1384,7 @@ function renderGuidingStar(gs) {
     const c = document.createElement("div");
     c.className = "gs-card";
     const img = document.createElement("img");
-    attachImg(img, { name: entry.field, assetId: entry.assetId, url: entry.iconUrl });
+    attachImg(img, { name: entry.field, kind: "field", assetId: entry.assetId, url: entry.iconUrl });
     const pct = document.createElement("div");
     pct.className = "mono"; pct.style.cssText = "font-size:18px;font-weight:900;color:var(--am)"; pct.textContent = `${entry.pct}%`;
     c.append(img, pct);
@@ -1317,35 +1409,27 @@ function renderNectars(nectars) {
     const div = document.createElement("div");
     div.className = "ring";
     div.innerHTML = `<div class="ring-c" style="--pct:${pct.toFixed(1)};--rc:${NECTAR_COLORS[name] || "var(--am)"}"><div class="inner"><img alt=""></div></div><div class="mono" style="font-size:11px;font-weight:700">${Math.round(pct)}%</div>`;
-    attachImg(div.querySelector("img"), { name: name + " Nectar" });
+    attachImg(div.querySelector("img"), { name: name + " Nectar", kind: "nectar" });
     bindTip(div, name + " Nectar", [`${Math.round(pct)}%`]);
     wrap.appendChild(div);
   });
 }
 
-function openHiveBuilder() {
-  const hive = Array.isArray(currentState?.hive) ? currentState.hive : [];
-  const encoded = encodeURIComponent(JSON.stringify(hive.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
-  window.open("https://bss-hive-builder.netlify.app/?data=" + encoded, "_blank");
+const HIVE_TILE_COLORS = ["#7ea6ff", "#8f7bff", "#6fd6ff", "#ffd34d", "#9be37a", "#ffb066", "#f2f2f2", "#7de3c3", "#c79bff", "#ff9ecb", "#5ec8ff", "#ffe27a"];
+function hiveBeeColor(name) { let h = 0; const s = String(name || "bee"); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return HIVE_TILE_COLORS[h % HIVE_TILE_COLORS.length]; }
+function shareHive() {
+  const url = location.origin + location.pathname + "#hive";
+  const b = document.getElementById("hiveShareBtn");
+  const done = () => { if (b) { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Share"; }, 1400); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done); else done();
 }
-
 function renderHive(hive) {
-  const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
-  const hbEntries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
-  if (hbEntries.length) {
-    const enc = encodeURIComponent(JSON.stringify(hbEntries.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
-    const src = "https://bss-hive-builder.netlify.app/?data=" + enc;
-    meta.textContent = `${hbEntries.length} bees · Hive Builder`;
-    if (wrap.dataset.src !== src) {
-      wrap.dataset.src = src;
-      wrap.innerHTML = `<iframe src="${src}" title="Hive Builder" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:640px;border:0;border-radius:14px;background:var(--c1)"></iframe><div class="ok" style="margin-top:8px">If the Hive Builder doesn't appear above, <a href="${src}" target="_blank" rel="noopener">open it in a new tab</a>.</div>`;
-    }
-    return;
-  }
+  const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta"), comp = document.getElementById("hiveComposition");
   const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
   if (!entries.length) {
-    meta.textContent = "Gold border = gifted · Hover bee for details";
-    wrap.innerHTML = `<div class="empty">Connect your Dashboard Key to load your live hive.</div>`;
+    meta.textContent = "Current hive composition";
+    wrap.innerHTML = `<div class="empty">Connect your Dashboard Key and run VYTRIX to load your live hive.</div>`;
+    if (comp) comp.innerHTML = `<div class="empty">No bees synced yet.</div>`;
     return;
   }
   const seen = new Set();
@@ -1353,25 +1437,64 @@ function renderHive(hive) {
     const key = Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)) ? `${b.x}:${b.y}` : `slot:${i}`;
     if (seen.has(key)) return false;
     seen.add(key); return true;
-  }).sort((a,b) => (Number(a.y)||0) - (Number(b.y)||0) || (Number(a.x)||0) - (Number(b.x)||0));
-  meta.textContent = `${unique.length} bees · ${unique.filter(b => b.gifted === true || b.gifted === "true").length} gifted · Hover bee for details`;
-  const grid = document.createElement("div");
-  grid.className = "hive-wrap";
-  unique.forEach((b, index) => {
+  });
+  const withCoords = unique.filter(b => Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)));
+  const hasCoords = withCoords.length > 0;
+  const cols = 5;
+  const colMap = new Map();
+  if (hasCoords) {
+    const minX = Math.min(...withCoords.map(b => Number(b.x))), maxX = Math.max(...withCoords.map(b => Number(b.x)));
+    for (let x = minX; x <= maxX; x++) colMap.set(x, []);
+    withCoords.forEach(b => colMap.get(Number(b.x)).push(b));
+    unique.forEach((b, i) => { if (!withCoords.includes(b)) colMap.get(minX + (i % cols)).push(b); });
+  } else {
+    for (let c = 0; c < cols; c++) colMap.set(c, []);
+    unique.forEach((b, i) => colMap.get(i % cols).push(b));
+  }
+  meta.textContent = `Current hive composition for ${currentState?.username || "your hive"} · ${unique.length} bees`;
+  const colsEl = document.createElement("div"); colsEl.className = "hive-cols";
+  let ci = 0;
+  for (const list of colMap.values()) {
+    if (!list.length) { ci++; continue; }
+    const col = document.createElement("div"); col.className = "hive-col" + (ci % 2 === 1 ? " odd" : "");
+    list.slice().sort((a, b) => (Number(a.y) || 0) - (Number(b.y) || 0)).forEach(b => {
+      const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
+      const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
+      const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+      const gifted = b.gifted === true || b.gifted === "true";
+      const d = document.createElement("div"); d.className = "hex" + (gifted ? " gifted" : "");
+      d.style.setProperty("--hexc", hiveBeeColor(wikiName));
+      d.innerHTML = `<div class="hex-in"><img alt=""></div><span class="hex-lv">${level}</span>`;
+      attachImg(d.querySelector("img"), { name: wikiName, kind: "bee", assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+      bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
+      col.appendChild(d);
+    });
+    colsEl.appendChild(col);
+    ci++;
+  }
+  wrap.replaceChildren(colsEl);
+  const counts = new Map();
+  unique.forEach(b => {
     const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
     const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
-    const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
-    const gifted = b.gifted === true || b.gifted === "true";
-    const d = document.createElement("div");
-    d.className = "hex" + (gifted ? " gifted" : "");
-    d.style.gridColumn = String((index % 5) + 1);
-    d.style.gridRow = String(Math.floor(index / 5) + 1);
-    d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
-    attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
-    bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
-    grid.appendChild(d);
+    const rec = counts.get(wikiName) || { total: 0, gifted: 0, levels: [], sample: b };
+    rec.total++; if (b.gifted === true || b.gifted === "true") rec.gifted++;
+    rec.levels.push(Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))));
+    counts.set(wikiName, rec);
   });
-  wrap.replaceChildren(grid);
+  const rows = [...counts.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
+  if (comp) {
+    comp.innerHTML = "";
+    rows.forEach(([wikiName, rec]) => {
+      const lvMin = Math.min(...rec.levels), lvMax = Math.max(...rec.levels);
+      const row = document.createElement("div"); row.className = "comp-row";
+      row.innerHTML = `<div class="comp-ico"><img alt=""></div><div class="comp-name"></div><span class="comp-count">x${rec.total}</span>` + (rec.gifted > 0 ? `<span class="comp-count gift">x${rec.gifted}</span>` : "");
+      row.querySelector(".comp-name").textContent = wikiName;
+      attachImg(row.querySelector("img"), { name: wikiName, kind: "bee", assetId: rec.sample.assetId || rec.sample.iconId, url: rec.sample.iconUrl || rec.sample.image });
+      bindTip(row, wikiName, [`Count: ${rec.total}`, `Gifted: ${rec.gifted}`, `Level ${lvMin === lvMax ? lvMin : lvMin + "–" + lvMax}`]);
+      comp.appendChild(row);
+    });
+  }
 }
 function drawArea(id, vals, c1, c2, fillAlpha) {
   const cv = document.getElementById(id);
@@ -1431,56 +1554,119 @@ function drawCharts() {
   img.onerror = () => { img.dataset.sig = ""; img.hidden = true; empty.hidden = false; empty.textContent = "Graph image unavailable. It will retry on the next sync."; };
   img.src = `/api/graph.png?key=${encodeURIComponent(key)}&v=${stamp}`;
 }
-function populateBondBees(hive) {
-  const sel = document.getElementById("bondBee");
-  const bees = hive.map(b => ({ n: String(b.bee || b.name || b.beeType || "Bee"), l: Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))) })).sort((a, b) => b.l - a.l);
-  if (!bees.length) return;
-  sel.innerHTML = "";
-  bees.forEach(b => { const o = document.createElement("option"); o.value = b.l; o.textContent = `${b.n} · Lv ${b.l}`; sel.appendChild(o); });
-  sel.selectedIndex = 0;
-  document.getElementById("bondBees").value = bees.length;
-  document.getElementById("bondCur").value = bees[0].l;
-  document.getElementById("bondCur").style.display = "none";
-  calcBond();
+const bondState = { hive: [], inventory: {}, bondBuffs: {} };
+function fmtTreats(n) {
+  n = Number(n) || 0; const a = Math.abs(n);
+  if (a >= 1e12) return (n / 1e12).toFixed(2) + "T";
+  if (a >= 1e9) return (n / 1e9).toFixed(3) + "B";
+  if (a >= 1e6) return (n / 1e6).toFixed(3) + "M";
+  if (a >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return Math.round(n).toLocaleString("en-US");
 }
-function pickBondBee() { document.getElementById("bondCur").value = document.getElementById("bondBee").value; calcBond(); }
-function syncBondTargets() {
-  const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
-  const sel = document.getElementById("bondTgt");
-  const prev = parseInt(sel.value) || Math.min(25, cur + 1);
-  sel.innerHTML = "";
-  for (let t = cur + 1; t <= Math.min(25, cur + 5); t++) {
-    const o = document.createElement("option");
-    o.value = t; o.textContent = `Level ${t}`;
-    if (t === prev) o.selected = true;
-    sel.appendChild(o);
+function bondHiveCounts(hive) {
+  const counts = new Map();
+  let total = 0;
+  (Array.isArray(hive) ? hive : []).forEach(b => {
+    if (!b || typeof b !== "object") return;
+    const nm = String(b.bee || b.name || b.beeType || "").trim();
+    if (!nm || nm.toLowerCase() === "empty") return;
+    const lv = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+    counts.set(lv, (counts.get(lv) || 0) + 1);
+    total++;
+  });
+  return { counts, total };
+}
+function updateBondInputs(s) {
+  bondState.hive = Array.isArray(s?.hive) ? s.hive : [];
+  bondState.inventory = (s && typeof s.inventory === "object" && s.inventory) || {};
+  bondState.bondBuffs = (s && typeof s.bondBuffs === "object" && s.bondBuffs) || {};
+  const haveTreats = Number(bondState.inventory.Treats ?? bondState.inventory.treats ?? 0) || 0;
+  const treatsEl = document.getElementById("bondTreatsHave");
+  if (treatsEl && document.activeElement !== treatsEl) treatsEl.value = Math.max(0, Math.floor(haveTreats));
+  const { counts, total } = bondHiveCounts(bondState.hive);
+  const meta = document.getElementById("bondHiveMeta");
+  if (meta) {
+    if (total) {
+      const lvs = [...counts.keys()].sort((a, b) => a - b);
+      meta.textContent = `${total} bees synced · levels ${lvs[0]}–${lvs[lvs.length - 1]} · whole-hive leveling plan`;
+    } else {
+      meta.textContent = "No hive synced yet · switch Load Hive From to Manual plan if needed";
+    }
   }
 }
 function calcBond() {
-  const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
-  syncBondTargets();
-  const tgt = parseInt(document.getElementById("bondTgt").value) || Math.min(25, cur + 1);
-  const bees = Math.max(1, Math.min(50, parseInt(document.getElementById("bondBees").value) || 1));
-  const moonPct = Math.max(0, Math.min(10, parseFloat(document.getElementById("moonBondPct").value) || 0));
-  const puppyPct = parseFloat(document.getElementById("hasPuppy").value) || 0;
-  const buffBox = document.getElementById("activeBondBuffs");
-  buffBox.innerHTML = "";
-  if (moonPct > 0) {
-    const p = document.createElement("span"); p.className = "buff-pill";
-    const img = document.createElement("img"); attachImg(img, { name: "Moon Amulet" });
-    p.append(img, `Moon Amulet: +${moonPct}%`); buffBox.appendChild(p);
+  const out = document.getElementById("bondOut");
+  if (!out) return;
+  const source = document.getElementById("bondSource")?.value || "live";
+  const targetEl = document.getElementById("bondTargetLevel");
+  const target = Math.max(2, Math.min(24, parseInt(targetEl?.value) || 18));
+  const custom = Math.max(0, Number(document.getElementById("bondCustomBonus")?.value) || 0);
+  const manualRow = document.getElementById("bondManualRow");
+  if (manualRow) manualRow.style.display = source === "manual" ? "" : "none";
+  const buffs = bondState.bondBuffs || {};
+  const moonPct = Math.max(0, Number(buffs.moonAmulet) || 0);
+  const puppyPct = buffs.giftedPuppy ? 20 : 0;
+  const reindeerPct = Math.max(0, Number(buffs.reindeerAntlers) || 0);
+  const bpt = 10 * (1 + (custom + moonPct + puppyPct + reindeerPct) / 100);
+  const tv = document.getElementById("bondTreatValue"); if (tv) tv.textContent = bpt.toFixed(1);
+  const setBuff = (id, active, text) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = active ? `✓ Active (+${text}%)` : "✕ Inactive";
+    el.className = active ? "on" : "off";
+  };
+  setBuff("bondPuppyState", puppyPct > 0, puppyPct);
+  setBuff("bondMoonState", moonPct > 0, moonPct);
+  const { counts, total } = bondHiveCounts(bondState.hive);
+  const sourceCounts = new Map();
+  if (source === "manual") {
+    const n = Math.max(1, Math.min(50, parseInt(document.getElementById("bondManualBees")?.value) || 1));
+    sourceCounts.set(1, n);
+  } else if (total) {
+    counts.forEach((n, lv) => sourceCounts.set(lv, n));
   }
-  if (puppyPct > 0) {
-    const p = document.createElement("span"); p.className = "buff-pill";
-    const img = document.createElement("img"); attachImg(img, { name: "Puppy Bee" });
-    p.append(img, `Gifted Puppy Bee: +${puppyPct}%`); buffBox.appendChild(p);
+  const planMeta = document.getElementById("bondPlanMeta");
+  if (!sourceCounts.size) {
+    if (planMeta) planMeta.textContent = "";
+    out.innerHTML = `<div class="empty">No hive data yet. Connect your Dashboard Key and run VYTRIX so your hive syncs, or switch “Load Hive From” to Manual plan.</div>`;
+    return;
   }
-  const bpt = 10 * (1 + (moonPct + puppyPct) / 100);
-  const nextLevelReq = BOND_REQ[cur] || 0;
-  const nextLevelTreats = Math.ceil(nextLevelReq / bpt);
-  let totalBond = 0; for (let lv = cur; lv < tgt; lv++) totalBond += (BOND_REQ[lv] || 0);
-  const treatsPerBee = Math.ceil(totalBond / bpt);
-  document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Honey (${bees} bees)</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(treatsPerBee*bees*10000)}</div></div><div><div class="kpi-lbl">Total Treats</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*bees)}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div><div><div class="kpi-lbl">Per Bee (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*10000)}</div></div></div>`;
+  const levels = [...sourceCounts.keys()].sort((a, b) => a - b);
+  const rows = [];
+  let totalTreats = 0, alreadyDone = 0, beeCount = 0;
+  for (const lv of levels) {
+    const bees = sourceCounts.get(lv);
+    beeCount += bees;
+    if (lv >= target) { alreadyDone += bees; continue; }
+    let need = 0;
+    for (let l = lv; l < target; l++) need += (BOND_REQ[l] || 0);
+    const treatsForLevel = Math.ceil(need / bpt);
+    totalTreats += treatsForLevel * bees;
+  }
+  for (let lv = 1; lv < target; lv++) {
+    const bees = sourceCounts.get(lv) || 0;
+    if (!bees) continue;
+    const perBee = Math.ceil((BOND_REQ[lv] || 0) / bpt);
+    rows.push({ from: lv, to: lv + 1, bees, treats: perBee * bees, perBee });
+  }
+  const have = Math.max(0, Math.floor(Number(document.getElementById("bondTreatsHave")?.value) || 0));
+  const toBuy = Math.max(0, totalTreats - have);
+  const honeyCost = toBuy * 10000;
+  if (planMeta) planMeta.textContent = `${beeCount} bees · target level ${target} · treat value ${bpt.toFixed(1)}${alreadyDone ? ` · ${alreadyDone} bees already at target` : ""}`;
+  const kpis = `<div class="bond-kpis">
+    <div class="bond-kpi"><div class="lbl">Total Needed</div><div class="val">${fmtTreats(totalTreats)}</div><div class="sub">Treats required</div></div>
+    <div class="bond-kpi"><div class="lbl">You Have</div><div class="val">${fmtTreats(have)}</div><div class="sub">In inventory</div></div>
+    <div class="bond-kpi red"><div class="lbl">To Buy</div><div class="val">${fmtTreats(toBuy)}</div><div class="sub">${Math.round(toBuy).toLocaleString("en-US")} treats</div></div>
+    <div class="bond-kpi gold"><div class="lbl">Honey Cost</div><div class="val">${fmtTreats(honeyCost)}</div><div class="sub">For missing treats</div></div>
+  </div>`;
+  if (!rows.length) {
+    out.innerHTML = kpis + `<div class="ok-banner">All ${beeCount} synced bees are already at level ${target} or higher.</div>`;
+    return;
+  }
+  const table = `<table class="bond-table"><thead><tr><th>Action</th><th style="text-align:right">Bees</th><th style="text-align:right">Treats Needed</th><th style="text-align:right">Treats Per Bee</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="lvl">Level ${r.from} → ${r.from + 1}</td><td class="num">${r.bees}</td><td class="num">${fmtTreats(r.treats)}</td><td class="muted">${Math.round(r.perBee).toLocaleString("en-US")}</td></tr>`).join("") +
+    `</tbody></table>`;
+  out.innerHTML = kpis + table;
 }
 function initRecipes() {
   const sel = document.getElementById("recSelect");
@@ -1490,7 +1676,7 @@ function initRecipes() {
 function buildRecipeInputs() {
   const name = document.getElementById("recSelect").value, rec = RECIPES[name];
   document.getElementById("recSelectedPreview").innerHTML = `<div class="icon-box" style="width:40px;height:40px"><img id="recTargetImg" alt="" style="width:32px;height:32px;object-fit:contain"></div><strong>${name}</strong>`;
-  attachImg(document.getElementById("recTargetImg"), { name });
+  attachImg(document.getElementById("recTargetImg"), { name, kind: "item" });
   const wrap = document.getElementById("recOwnedWrap"); wrap.innerHTML = "";
   Object.keys(rec).forEach(ing => {
     const d = document.createElement("div");
@@ -1509,7 +1695,7 @@ function calcRecipe() {
   missing.forEach(([ing, m, need]) => {
     const row = document.createElement("div"); row.className = "missing-item";
     const left = document.createElement("div"); left.className = "missing-left";
-    const img = document.createElement("img"); attachImg(img, { name: ing });
+    const img = document.createElement("img"); attachImg(img, { name: ing, kind: "item" });
     const lbl = document.createElement("span"); lbl.textContent = ing;
     left.append(img, lbl);
     const right = document.createElement("span"); right.className = "need"; right.textContent = fmt(m);
@@ -1544,7 +1730,7 @@ async function generateDashboardKey() {
         localStorage.setItem(KEY_STORAGE, data.apiKey);
         document.getElementById("apiKeyInput").value = data.apiKey;
         document.getElementById("apiKeyInput").type = "text";
-        status.textContent = "Dashboard Key generated — paste it into mist-v4 → Webhook.";
+        status.textContent = "Dashboard Key generated — paste it into VYTRIX → Webhook → Dashboard Key.";
         fetchLiveState();
         return;
       }

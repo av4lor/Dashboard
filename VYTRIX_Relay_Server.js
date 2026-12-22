@@ -4,6 +4,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const statCard = require("./statcard.js");
+let report = null;
+try { report = require("./report.js"); } catch (e) { console.log("report renderer unavailable: " + (e && e.message)); }
 
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
@@ -145,7 +147,9 @@ function resolveLocalAssetFallback(name) {
   return null;
 }
 
-function natroLookup(name) {
+const FIELD_SLUGS = ["sunflower", "dandelion", "mushroom", "blueflower", "clover", "spider", "strawberry", "bamboo", "pineapple", "stump", "cactus", "pumpkin", "pinetree", "rose", "mountaintop", "pepper", "coconut"];
+
+function natroLookup(name, kind) {
   const now = Date.now();
   if (!natroIndex || now - natroIndexAt > 30000) {
     natroIndex = new Map();
@@ -160,7 +164,39 @@ function natroLookup(name) {
     } catch {}
     natroIndexAt = now;
   }
-  const low = String(name).toLowerCase();
+  const low = String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!low) return null;
+  const get = (...keys) => {
+    for (const k of keys) {
+      if (!k) continue;
+      const hit = natroIndex.get(k) || natroIndex.get("pbm" + k);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  // Natro ships OCR text labels with the same names as some items (e.g. "StarJelly");
+  // the real item artwork is stored as "StarJellyB" or "MMStarJelly1".
+  if (kind === "item") {
+    // Only real artwork: Natro stores genuine item icons as "<Item>B" or "MM<Item>1".
+    // Plain "<Item>" bitmaps are OCR text labels and must never be shown as icons.
+    const base = low.replace(/(token|icon)$/, "");
+    return get(base + "b", "mm" + base + "1", "mm" + base + "2");
+  }
+  if (kind === "planter") {
+    const base = low.replace(/planter$/, "");
+    return get("pbm" + base + "planter", base + "planter", "pbm" + base, base);
+  }
+  if (kind === "nectar" || kind === "buff") {
+    const base = low.replace(/nectar$/, "").replace(/buff$/, "");
+    return get("pbm" + base, base + "vial", "pbm" + base + "vial", base);
+  }
+  if (kind === "field") {
+    // Natro has no field artwork (only OCR text labels), so let the browser use
+    // the wiki/fallback path instead of returning a text-label image.
+    return null;
+  }
+  if (kind === "bee") return null;
+  if (FIELD_SLUGS.includes(low)) return null;
   const found = natroIndex.get(low) || natroIndex.get("pbm" + low);
   if (found) return found;
   for (const suffix of ["nectar", "planter", "field", "patch", "forest", "bee"]) {
@@ -289,22 +325,12 @@ const server = http.createServer(async (req, res) => {
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = fullUrl.pathname.length > 1 ? fullUrl.pathname.replace(/\/+$/, "") : fullUrl.pathname;
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Api-Key, X-Dashboard-Key",
-      "Access-Control-Max-Age": "86400",
-    });
-    return res.end();
-  }
+  const isApi = pathname.startsWith("/api/") || pathname === "/sync" || pathname === "/health";
 
-  if (pathname === "/" || pathname === "/index.html") {
-    if (fs.existsSync(DASHBOARD_FILE)) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return fs.createReadStream(DASHBOARD_FILE).pipe(res);
-    }
-    return sendJson(res, 404, { error: "Dashboard HTML not found" });
+  if (["/", "/index.html", "/VYTRIX_Dashboard.html", "/dashboard", "/home"].includes(pathname)) {
+    if (!fs.existsSync(DASHBOARD_FILE)) return sendJson(res, 404, { error: "Dashboard HTML not found" });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+    return fs.createReadStream(DASHBOARD_FILE).pipe(res);
   }
 
   if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
@@ -352,9 +378,12 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Asset not found" });
   }
   if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
-    const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
-    if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
-    const real = natroLookup(name);
+    let rawName = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
+    try { rawName = decodeURIComponent(rawName); } catch {}
+    const name = rawName;
+    if (!/^[A-Za-z0-9_ -]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
+    const kind = (fullUrl.searchParams.get("kind") || "").toLowerCase();
+    const real = natroLookup(name, kind);
     let file = real ? path.join(NATRO_DIR, real + ".png") : null;
     if (!file || !fs.existsSync(file)) {
       file = resolveLocalAssetFallback(name);
@@ -364,10 +393,24 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(file).pipe(res);
   }
 
-  if (pathname === "/api/graph.png" && req.method === "GET") {
+  if ((pathname === "/api/graph.png" || pathname === "/api/report.png") && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
-    if (!key || !userStates[key]) return sendJson(res, 404, { error: "Unknown key" });
-    const png = statCard.render(userStates[key]);
+    const state = key ? userStates[key] : null;
+    let png = null;
+    if (!state) {
+      try {
+        png = report && report.blank ? await report.blank("Waiting for the first sync from your VYTRIX script") : null;
+      } catch { png = null; }
+      if (!png) {
+        try { png = statCard.render(blankState()); } catch { png = null; }
+      }
+      if (!png) return sendJson(res, 404, { error: "Unknown key" });
+    } else {
+      if (report && report.graphs) {
+        try { png = await report.graphs(state); } catch (e) { console.log("report render failed: " + (e && e.message)); png = null; }
+      }
+      if (!png) png = statCard.render(state);
+    }
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
     return res.end(png);
   }
@@ -384,7 +427,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/health" && req.method === "GET") {
-    return sendJson(res, 200, { ok: true, dashboardUrl: DASHBOARD_URL, natroIcons: countNatroIcons() });
+    return sendJson(res, 200, { ok: true, dashboardUrl: DASHBOARD_URL, dashboardPath: DASHBOARD_FILE, dashboardFound: fs.existsSync(DASHBOARD_FILE), natroIcons: countNatroIcons(), renderer: report && report.graphs ? "report" : "statcard" });
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
@@ -453,21 +496,41 @@ const server = http.createServer(async (req, res) => {
     const prev = userStates[key];
     const mergedHistory = {
       honeyPerSec: Array.isArray(data.history?.honeyPerSec)
-        ? data.history.honeyPerSec.slice(-120)
+        ? data.history.honeyPerSec.slice(-720)
         : prev.history.honeyPerSec,
       backpack: Array.isArray(data.history?.backpack)
-        ? data.history.backpack.slice(-120)
+        ? data.history.backpack.slice(-720)
         : prev.history.backpack,
     };
+    if (data.history && data.history.buffs && typeof data.history.buffs === "object") {
+      mergedHistory.buffs = {};
+      for (const [name, arr] of Object.entries(data.history.buffs)) {
+        if (Array.isArray(arr) && arr.length) mergedHistory.buffs[name] = arr.map(Number).slice(-720);
+      }
+    } else if (prev.history && prev.history.buffs) {
+      mergedHistory.buffs = prev.history.buffs;
+    }
     if (typeof data.honeyPerSec === "number" && !Array.isArray(data.history?.honeyPerSec)) {
-      mergedHistory.honeyPerSec = [...mergedHistory.honeyPerSec, data.honeyPerSec].slice(-120);
+      mergedHistory.honeyPerSec = [...mergedHistory.honeyPerSec, data.honeyPerSec].slice(-720);
     }
     if (typeof data.pollen === "number" && typeof data.capacity === "number" && data.capacity > 0 && !Array.isArray(data.history?.backpack)) {
       const pct = Math.min(100, Math.round((data.pollen / data.capacity) * 100));
-      mergedHistory.backpack = [...mergedHistory.backpack, pct].slice(-120);
+      mergedHistory.backpack = [...mergedHistory.backpack, pct].slice(-720);
     }
     const cleanData = { ...data };
     delete cleanData.key;
+    if (Array.isArray(cleanData.samples)) {
+      cleanData.samples = cleanData.samples
+        .filter((p) => p && Number.isFinite(Number(p.t)) && Number.isFinite(Number(p.honey)))
+        .map((p) => ({ t: Number(p.t), honey: Number(p.honey), bp: Math.max(0, Math.min(100, Number(p.bp) || 0)), s: String(p.s || "other") }))
+        .slice(-720);
+    }
+    if (Array.isArray(cleanData.longSamples)) {
+      cleanData.longSamples = cleanData.longSamples
+        .filter((p) => p && Number.isFinite(Number(p.t)) && Number.isFinite(Number(p.honey)))
+        .map((p) => ({ t: Number(p.t), honey: Number(p.honey), bp: Math.max(0, Math.min(100, Number(p.bp) || 0)), s: String(p.s || "other") }))
+        .slice(-1440);
+    }
     if (Array.isArray(cleanData.hive)) {
       const seenHiveSlots = new Set();
       cleanData.hive = cleanData.hive.filter((bee, index) => {
