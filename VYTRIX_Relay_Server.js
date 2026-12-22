@@ -98,7 +98,7 @@ function blankState() {
     inventory: {},
     bondBuffs: { moonAmulet: 0, giftedPuppy: false },
     history: { honeyPerSec: [], backpack: [], buffs: {} },
-    theme: { am: "#ffbe46", am2: "#9b5cff", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
+    theme: { name: "Purple", am: "#a855f7", am2: "#7e22ce", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
     logs: [],
   };
 }
