@@ -149,7 +149,7 @@ function getKeyFromReq(req, fullUrl, body) {
 
 function fetchJson(targetUrl) {
   return new Promise((resolve, reject) => {
-    const req = https.get(targetUrl, { headers: { "User-Agent": "soren-Dashboard/1.0" } }, (resp) => {
+    const req = https.get(targetUrl, { headers: { "User-Agent": "mist-v4-Dashboard/1.0" } }, (resp) => {
       let data = "";
       resp.on("data", (c) => { data += c; });
       resp.on("end", () => {
@@ -375,5 +375,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`soren Dashboard running on http://localhost:${PORT}`);
+  console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
 });
