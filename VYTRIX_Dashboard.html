@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VYTRIX Dashboard</title>
+<title>mist-v4 Dashboard</title>
 <style>
   :root {
     --bg0: #0a0710;
@@ -489,7 +489,7 @@ main {
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><img id="logoStar" src="/VYTRIX_Logo.webp" alt="VYTRIX logo"><span>VYTRIX</span></div>
+    <div class="logo"><img id="logoStar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23ffffff'/><stop offset='55%' stop-color='%23d9d9dd'/><stop offset='100%' stop-color='%236f6f78'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='%230e0e0f' stroke='%2334343a' stroke-width='2'/><path d='M32 8l6.2 19.4L58 22l-12.6 15.6L58 53 38.2 48.6 32 62l-6.2-13.4L6 53l12.6-15.4L6 22l19.8 5.4z' fill='url(%23g)'/></svg>" alt="mist-v4 logo"><span>mist-v4</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -517,7 +517,7 @@ main {
 
 <div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
 <div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
-<div id="boot"><div class="bt"><span id="bootStar"></span>VYTRIX</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>mist-v4</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
 <main>
   <div class="topbar">
     <div class="pagehead">
@@ -536,7 +536,7 @@ main {
   </div>
 
   <div class="sync-banner" id="syncBanner">
-    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook</b>. Choose your look with the <b>Theme</b> button.</span>
+    <span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Webhook</b>. Choose your look with the <b>Theme</b> button.</span>
     <button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>
   </div>
 
@@ -646,7 +646,7 @@ main {
 
   <section class="page" id="page-hive">
     <div class="card">
-      <h3>Hive Layout <span id="hiveMeta">Gold border = gifted · Hover bee for details</span></h3>
+      <h3>Hive Layout <span id="hiveMeta">Gold border = gifted · Hover bee for details</span><button class="chip" style="margin-left:auto" onclick="openHiveBuilder()">Open in Hive Builder</button></h3>
       <div id="hiveGridWrap">
         <div class="empty">Connect your Dashboard Key to load your live hive.</div>
       </div>
@@ -673,8 +673,8 @@ main {
       <div id="activeBondBuffs"></div>
       <div class="form-row" style="margin-top:6px">
         <div>
-          <label>Moon Amulet Bond From Treats (%)</label>
-          <input type="number" id="moonBondPct" min="0" max="10" value="0" oninput="calcBond()">
+          <label>Moon Amulet Bond From Treats (%) <span style="color:var(--gn);font-weight:700">(Auto-Synced)</span></label>
+          <input type="number" id="moonBondPct" min="0" max="10" value="0" readonly>
         </div>
         <div>
           <label>Gifted Puppy Bee Active</label>
@@ -727,7 +727,7 @@ main {
   <section class="page" id="page-apikey">
     <div class="card">
       <h3>Dashboard Key</h3>
-      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>VYTRIX</b> script to link your stats, hive, amulets, theme, and animated background.</p>
+      <p style="font-size:12.5px;color:var(--mu);margin-top:0">Generate your private key below and paste it into your <b>mist-v4</b> script to link your stats, hive, amulets, theme, and animated background.</p>
       <label>Your Dashboard Key</label>
       <div class="key-box">
         <input type="password" id="apiKeyInput" readonly placeholder="Click Generate Dashboard Key">
@@ -738,7 +738,7 @@ main {
       <div id="keyStatus" style="font-size:11.5px;color:var(--gn);margin-top:8px;min-height:16px"></div>
       <ol class="steps">
         <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
-        <li>Open <b>VYTRIX</b> in-game and go to the <b>Webhook</b> tab.</li>
+        <li>Open <b>mist-v4</b> in-game and go to the <b>Webhook</b> tab.</li>
         <li>Paste the key into <b>Dashboard Key</b> — syncs automatically every <b>1 minute</b>.</li>
       </ol>
       <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
@@ -1106,10 +1106,10 @@ function renderState(s) {
     banner.innerHTML = `<span>${s.online ? "Connected · Syncs every 20s" : "Last synced data"}${s.field ? ` · ${s.field}` : ""}${s.task ? ` · ${s.task}` : ""}</span><button class="chip" onclick="go('apikey')">Dashboard Key</button>`;
   } else if (hasKey) {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Key ready — paste it into <b>VYTRIX → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
+    banner.innerHTML = `<span>Key ready — paste it into <b>mist-v4 → Webhook → Dashboard Key</b>. Waiting for the first sync (up to 20s).</span><button class="chip prim" onclick="go('apikey')">View Key</button>`;
   } else {
     banner.className = "sync-banner";
-    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>VYTRIX → Webhook</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
+    banner.innerHTML = `<span>Generate your personal <b>Dashboard Key</b> and paste it into <b>mist-v4 → Webhook</b>. Choose your look with the <b>Theme</b> button.</span><button class="chip prim" onclick="go('apikey')">Get Dashboard Key</button>`;
   }
 
   document.getElementById("acctName").textContent = s?.username || (hasKey ? "Waiting for Script" : "Not Connected");
@@ -1248,6 +1248,13 @@ function renderNectars(nectars) {
     wrap.appendChild(div);
   });
 }
+
+function openHiveBuilder() {
+  const hive = Array.isArray(currentState?.hive) ? currentState.hive : [];
+  const encoded = encodeURIComponent(JSON.stringify(hive.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
+  window.open("https://bss-hive-builder.netlify.app/?data=" + encoded, "_blank");
+}
+
 function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
   const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
@@ -1323,7 +1330,7 @@ function syncBondTargets() {
   sel.innerHTML = "";
   for (let t = cur + 1; t <= Math.min(25, cur + 5); t++) {
     const o = document.createElement("option");
-    o.value = t; o.textContent = `Level ${t} (+${t - cur})`;
+    o.value = t; o.textContent = `Level ${t}`;
     if (t === prev) o.selected = true;
     sel.appendChild(o);
   }
@@ -1416,7 +1423,7 @@ async function generateDashboardKey() {
         localStorage.setItem(KEY_STORAGE, data.apiKey);
         document.getElementById("apiKeyInput").value = data.apiKey;
         document.getElementById("apiKeyInput").type = "text";
-        status.textContent = "Dashboard Key generated — paste it into VYTRIX → Webhook.";
+        status.textContent = "Dashboard Key generated — paste it into mist-v4 → Webhook.";
         fetchLiveState();
         return;
       }
@@ -1471,7 +1478,7 @@ function openTheme(){drawThemePop();document.getElementById("tov").classList.add
 function closeTheme(){document.getElementById("tov").classList.remove("show")}
 document.getElementById("tov").addEventListener("click",e=>{if(e.target.id==="tov")closeTheme()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTheme()});
-function refreshStars(){const logo=document.getElementById("logoStar");if(logo){logo.src="/VYTRIX_Logo.webp";logo.alt="VYTRIX logo"}if(typeof currentState!=="undefined"&&currentState)drawArea("ovChart",currentState?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66");document.getElementById("ovStar").innerHTML=ribbons(190,160,12)+`<foreignObject x="46" y="6" width="140" height="140"><div xmlns="http://www.w3.org/1999/xhtml"><img src="/VYTRIX_Logo.webp" style="width:134px;height:134px;object-fit:contain" alt="VYTRIX logo"></div></foreignObject>`}
+function refreshStars(){const logo=document.getElementById("logoStar");if(logo){logo.src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23ffffff'/><stop offset='55%' stop-color='%23d9d9dd'/><stop offset='100%' stop-color='%236f6f78'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='%230e0e0f' stroke='%2334343a' stroke-width='2'/><path d='M32 8l6.2 19.4L58 22l-12.6 15.6L58 53 38.2 48.6 32 62l-6.2-13.4L6 53l12.6-15.4L6 22l19.8 5.4z' fill='url(%23g)'/></svg>";logo.alt="mist-v4 logo"}if(typeof currentState!=="undefined"&&currentState)drawArea("ovChart",currentState?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66");document.getElementById("ovStar").innerHTML=ribbons(190,160,12)+`<foreignObject x="46" y="6" width="140" height="140"><div xmlns="http://www.w3.org/1999/xhtml"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23ffffff'/><stop offset='55%' stop-color='%23d9d9dd'/><stop offset='100%' stop-color='%236f6f78'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='%230e0e0f' stroke='%2334343a' stroke-width='2'/><path d='M32 8l6.2 19.4L58 22l-12.6 15.6L58 53 38.2 48.6 32 62l-6.2-13.4L6 53l12.6-15.4L6 22l19.8 5.4z' fill='url(%23g)'/></svg>" style="width:134px;height:134px;object-fit:contain" alt="mist-v4 logo"></div></foreignObject>`}
 /* overview */
 const fpsBuf=[],ovPrev={};
 function sparkSvg(el,d,w,h){if(d.length<2){el.innerHTML="";return}const mn=Math.min(...d),mx=Math.max(...d),r=mx-mn||1,p=d.map((v,i)=>[(i/(d.length-1)*w).toFixed(1),(h-4-(v-mn)/r*(h-8)).toFixed(1)]),l="M"+p.map(a=>a.join(" ")).join("L"),last=p[p.length-1];
@@ -1496,7 +1503,7 @@ function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!
  drawArea("ovChart",s?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66")}
 /* init */
 (function(){const th=lsGet("vytrix_theme");applyThemeObj(VYTRIX_THEMES.find(x=>x.name===(th||"Dark"))||VYTRIX_THEMES.find(x=>x.name==="Dark"));const bg=lsGet("vytrix_bg");if(bg)setBgMode(bg);
- refreshStars();document.getElementById("bootStar").innerHTML=`<img src="/VYTRIX_Logo.webp" alt="VYTRIX" style="width:52px;height:52px;object-fit:contain">`;const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
+ refreshStars();document.getElementById("bootStar").innerHTML=`<img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23ffffff'/><stop offset='55%' stop-color='%23d9d9dd'/><stop offset='100%' stop-color='%236f6f78'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='%230e0e0f' stroke='%2334343a' stroke-width='2'/><path d='M32 8l6.2 19.4L58 22l-12.6 15.6L58 53 38.2 48.6 32 62l-6.2-13.4L6 53l12.6-15.4L6 22l19.8 5.4z' fill='url(%23g)'/></svg>" alt="mist-v4" style="width:52px;height:52px;object-fit:contain">`;const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
  requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));setTimeout(()=>document.getElementById("bootTxt").textContent="Ready",1400);setTimeout(()=>b.classList.add("out"),1900);setTimeout(()=>b.remove(),2700)})();
 
 
