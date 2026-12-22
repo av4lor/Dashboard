@@ -96,7 +96,7 @@ async function card(st) {
 
 const STATE_COLORS = { gathering: "#a6ff7c", converting: "#feca40", other: "#859aad" };
 
-function graph(g, x, y, w, h, points, from, to, lo, hi, label) {
+function graph(g, x, y, w, h, points, from, to, lo, hi, label, opts) {
   box(g, x, y, w, h, 4, "rgba(20,20,20,0.5)");
   g.strokeStyle = "rgba(192,192,240,0.25)";
   g.lineWidth = 2;
@@ -113,15 +113,26 @@ function graph(g, x, y, w, h, points, from, to, lo, hi, label) {
   }
   const px = (p) => x + (w * (p.t - from)) / (to - from);
   const py = (p) => y + h - (h * (p.v - lo)) / (hi - lo || 1);
+  // Natro's backpack graph colors by vertical position in the chart (a fixed top-to-bottom
+  // gradient), not by gather/convert state: red at the top (near-full), orange at 20% down,
+  // green from 80% down to the bottom (near-empty). Matches StatMonitor.ahk's
+  // Gdip_SetLinearGrBrushPresetBlend(pBrush, [0.0, 0.2, 0.8], [red, orange, green]) exactly.
+  let vGradStroke = null, vGradFill = null;
+  if (opts && opts.verticalGradient) {
+    vGradStroke = g.createLinearGradient(0, y, 0, y + h);
+    vGradStroke.addColorStop(0, "#ff0000"); vGradStroke.addColorStop(0.2, "#ff8000"); vGradStroke.addColorStop(0.8, "#41ff80");
+    vGradFill = g.createLinearGradient(0, y, 0, y + h);
+    vGradFill.addColorStop(0, "#ff000080"); vGradFill.addColorStop(0.2, "#ff800080"); vGradFill.addColorStop(0.8, "#41ff8080");
+  }
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
     if (b.t - a.t > 10 * 60000 && to - from <= 3600000) continue;
-    const color = STATE_COLORS[b.s] || STATE_COLORS.other;
+    const color = vGradStroke ? null : (STATE_COLORS[b.s] || STATE_COLORS.other);
     g.beginPath();
     g.moveTo(px(a), y + h); g.lineTo(px(a), py(a)); g.lineTo(px(b), py(b)); g.lineTo(px(b), y + h);
-    g.fillStyle = color + "66"; g.fill();
+    g.fillStyle = vGradFill || (color + "66"); g.fill();
     g.beginPath(); g.moveTo(px(a), py(a)); g.lineTo(px(b), py(b));
-    g.strokeStyle = color; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = vGradStroke || color; g.lineWidth = 3; g.stroke();
   }
   if (points.length < 2) text(g, "Collecting samples...", x + w / 2, y + h / 2, 22, "#949ba4", "center");
 }
@@ -149,7 +160,7 @@ async function graphs(st) {
   panel(g, 30, 30, 1190, 410, "HONEY/SEC");
   graph(g, 170, 100, 1010, 290, rate, now - 3600000, now, 0, top(rate, 1000), short);
   panel(g, 30, 460, 1190, 260, "BACKPACK");
-  graph(g, 170, 530, 1010, 140, samples.map((p) => ({ t: p.t, s: p.s, v: p.bp })), now - 3600000, now, 0, 100, (v) => Math.round(v) + "%");
+  graph(g, 170, 530, 1010, 140, samples.map((p) => ({ t: p.t, s: p.s, v: p.bp })), now - 3600000, now, 0, 100, (v) => Math.round(v) + "%", { verticalGradient: true });
   panel(g, 30, 740, 1190, 330, "HONEY (12 HOURS)");
   const vals = long.map((p) => ({ t: p.t, s: p.s, v: p.honey }));
   const lo = vals.length ? Math.min(...vals.map((p) => p.v)) : 0;
