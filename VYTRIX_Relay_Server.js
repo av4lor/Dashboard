@@ -8,6 +8,62 @@ const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
+const NATRO_DIR = path.join(__dirname, "assets", "natro");
+const NATRO_REPO = "NatroTeam/NatroMacro";
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+let natroState = { status: "idle", icons: 0, error: null };
+
+function httpGetText(url, redirectsLeft = 3) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { "User-Agent": "vytrix-relay/1.0", Accept: "application/vnd.github+json" } }, (resp) => {
+      if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location && redirectsLeft > 0) {
+        resp.resume();
+        return resolve(httpGetText(resp.headers.location, redirectsLeft - 1));
+      }
+      if (resp.statusCode !== 200) { resp.resume(); return reject(new Error("HTTP " + resp.statusCode + " for " + url)); }
+      let data = "";
+      resp.setEncoding("utf8");
+      resp.on("data", (c) => { data += c; });
+      resp.on("end", () => resolve(data));
+    });
+    req.on("error", reject);
+    req.setTimeout(20000, () => req.destroy(new Error("timeout")));
+  });
+}
+
+function countNatroIcons() {
+  try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
+}
+
+// Downloads Natro Macro's embedded PNG icons from GitHub and caches them in ./assets/natro.
+async function syncNatroAssets() {
+  if (natroState.status === "loading") return;
+  natroState = { status: "loading", icons: countNatroIcons(), error: null };
+  try {
+    fs.mkdirSync(NATRO_DIR, { recursive: true });
+    const repo = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}`));
+    const branch = repo.default_branch || "main";
+    const tree = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}/git/trees/${branch}?recursive=1`));
+    const files = (tree.tree || []).map((e) => e.path).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
+    if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
+    for (const f of files) {
+      const txt = await httpGetText(`https://raw.githubusercontent.com/${NATRO_REPO}/${branch}/${f}`);
+      const pat = /(bitmaps\["([A-Za-z0-9_]+)"\]|(pBM[A-Za-z0-9_]+))\s*:=\s*Gdip_BitmapFromBase64\("([A-Za-z0-9+\/=]+)"\)/g;
+      for (const m of txt.matchAll(pat)) {
+        const name = m[2] || m[3];
+        const file = path.join(NATRO_DIR, name + ".png");
+        if (fs.existsSync(file)) continue;
+        const data = Buffer.from(m[4], "base64");
+        if (data.subarray(0, 8).equals(PNG_SIG)) fs.writeFileSync(file, data);
+      }
+    }
+    natroState = { status: "ready", icons: countNatroIcons(), error: null };
+    console.log(`Natro icons ready: ${natroState.icons}`);
+  } catch (e) {
+    natroState = { status: "error", icons: countNatroIcons(), error: String(e.message || e) };
+    console.log("Natro icon sync failed: " + natroState.error);
+  }
+}
 
 function blankState() {
   return {
@@ -165,6 +221,26 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
+  if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
+    const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
+    if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
+    const file = path.join(NATRO_DIR, name + ".png");
+    if (!fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+    return fs.createReadStream(file).pipe(res);
+  }
+
+  if (pathname === "/api/natro-assets" && req.method === "GET") {
+    let names = [];
+    try { names = fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort(); } catch {}
+    return sendJson(res, 200, { status: natroState.status, error: natroState.error, count: names.length, names });
+  }
+
+  if (pathname === "/api/natro-assets/sync" && req.method === "POST") {
+    syncNatroAssets();
+    return sendJson(res, 202, { status: "loading" });
+  }
+
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
     const id = (fullUrl.searchParams.get("id") || "").replace(/[^0-9]/g, "");
     const type = fullUrl.searchParams.get("type") === "avatar" ? "avatar" : "asset";
@@ -273,4 +349,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`soren Dashboard running on http://localhost:${PORT}`);
+  if (countNatroIcons() < 600) syncNatroAssets();
 });
