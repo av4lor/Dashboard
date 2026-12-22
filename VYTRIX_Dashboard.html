@@ -491,105 +491,21 @@ main {
 /* logo: 3D float + glow everywhere */
 @keyframes logoSpin{0%,100%{transform:perspective(600px) rotateY(-14deg) translateY(0)}50%{transform:perspective(600px) rotateY(14deg) translateY(-3px)}}
 .logo-img,#bootStar img,.hero-logo{animation:logoSpin 5s ease-in-out infinite;transform-origin:50% 50%}
-
-/* small screens: keep every page inside the viewport */
-@media (max-width: 720px) {
-  .hdr { height: auto; flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
-  .hdr-l, .hdr-r { flex-wrap: wrap; gap: 10px; }
-  main { padding: 16px 12px 40px; }
-  .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .pagehead h1 { font-size: 30px; }
-  .hero { flex-direction: column; gap: 14px; padding: 20px !important; padding-right: 20px !important; }
-  .hero svg.star { display: none; }
-  .hero .v { font-size: 38px; }
-  .split, .ovgrid, .ovright, .form-row { grid-template-columns: 1fr; }
-  .ovc.w2 { grid-column: auto; }
-  .ov2, .ov4 { grid-template-columns: 1fr 1fr; }
-  .ovbig { font-size: 52px; }
-  .tgrid { grid-template-columns: repeat(2, 1fr); }
-  .tmodal { padding: 20px; }
-  .nectars, .gs-grid, .planter-grid, .hive-wrap { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-  .row2 b { font-size: 26px; }
-  .ctl { flex-wrap: wrap; gap: 8px; }
-  .barwrap { width: 100%; margin: 0; }
-  canvas { max-width: 100%; }
-}
-
-/* ===== final responsive fit (overrides earlier layers) ===== */
-html, body { max-width: 100vw; overflow-x: hidden; }
-main, main > section, section.page, .card { max-width: 100%; box-sizing: border-box; }
-main { min-width: 0; }
-img, svg, canvas, iframe, video { max-width: 100%; }
-table { max-width: 100%; }
-.card { overflow-wrap: anywhere; }
-.card table { display: block; overflow-x: auto; white-space: nowrap; }
-.card table th, .card table td { padding: 6px 8px; }
-@media (max-width: 720px) {
-  .hdr { flex-wrap: wrap; height: auto; padding: 10px 12px; gap: 8px; }
-  .hdr-l, .hdr-r { flex-wrap: wrap; min-width: 0; }
-  main { padding: 14px 10px 36px !important; }
-  .card { padding: 14px !important; }
-  .form-row, .split, .ovgrid, .ovright, .grid2 { grid-template-columns: 1fr !important; }
-  .hive-wrap { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; grid-auto-rows: auto !important; gap: 3px !important; padding: 8px 2px !important; overflow: hidden !important; justify-content: stretch !important; }
-  .hive-wrap .hex { width: 100% !important; height: auto !important; aspect-ratio: 56 / 50; }
-  .hive-wrap .hex-inner { width: 90% !important; height: auto !important; aspect-ratio: 50 / 44; }
-  .hive-wrap .hex-inner img { width: 70% !important; height: auto !important; }
-  .hive-wrap .hex-lv { font-size: 8px; }
-  .nectars, .gs-grid, .planter-grid { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)) !important; }
-  .card h3 { flex-wrap: wrap; gap: 6px; }
-  .card h3 .chip { margin-left: 0 !important; }
-}
-@media (max-width: 380px) {
-  .hive-wrap .hex-lv { display: none; }
-}
-
-.hive-cols { display:flex; gap:6px; justify-content:center; align-items:flex-start; padding:14px 8px; overflow-x:auto; }
-.hive-col { display:flex; flex-direction:column; gap:5px; }
-.hive-col.odd { margin-top:28px; }
-.hive-cols .hex { width:56px; height:50px; }
-.hive-cols .hex-inner { width:50px; height:44px; }
-@media (max-width: 720px) {
-  .hive-cols { gap:3px; padding:10px 2px; }
-  .hive-cols .hex { width:auto; height:auto; aspect-ratio:56/50; }
-  .hive-cols .hex-inner { width:90%; height:auto; aspect-ratio:50/44; }
-  .hive-cols .hex-inner img { width:70%; height:auto; }
-  .hive-col.odd { margin-top:calc(50% * 0.5); }
-}
-#boot{background:rgba(3,3,6,0);backdrop-filter:blur(0px);transition:background .5s,backdrop-filter .5s,opacity .6s}
-#boot.dim{background:rgba(3,3,6,.6);backdrop-filter:blur(2px)}
-#boot .bootrow{display:flex;align-items:center;gap:0;position:relative}
-#boot #bootStar{width:0;opacity:0;overflow:hidden;display:inline-block;transition:width .5s cubic-bezier(.2,.9,.3,1.2),opacity .4s}
-#boot.star #bootStar{width:44px;opacity:1}
-#boot .bootname{display:inline-block;font-size:40px;font-weight:700;letter-spacing:.02em;color:#f4f4f6;max-width:0;overflow:hidden;white-space:nowrap;margin-left:0;transition:max-width .7s cubic-bezier(.2,.8,.2,1),margin-left .5s}
-#boot.name .bootname{max-width:260px;margin-left:12px}
-#boot .bb{width:0;height:2px;background:transparent;border-radius:0;overflow:visible;transition:width .4s}
-#boot.name .bb{width:300px;background:rgba(255,255,255,.12)}
-#boot .bb i{display:block;height:2px;width:0;background:#f4f4f6;box-shadow:0 0 10px rgba(255,255,255,.7);transition:width 1.1s cubic-bezier(.4,0,.2,1)}
-#boot.bar .bb i{width:100%}
-#boot small{opacity:0;transition:opacity .4s;letter-spacing:.12em;color:#c9c9d0;font-size:12px;text-transform:uppercase;margin-top:8px}
-#boot.ready small{opacity:1}
-#boot .bootring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
-#boot.ringfx .bootring{animation:bootring .9s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes bootring{0%{transform:scale(1);opacity:.9}100%{transform:scale(14);opacity:0}}
+/* tab menu: keep the header and its dropdown above page content so the list is solid and clickable */
+.hdr{position:sticky!important;z-index:60!important}
+.pagemenu{z-index:61}
+.pm-list{z-index:100!important;background:var(--pn)!important;opacity:1!important;isolation:isolate}
+.pm-list .nav-btn{background-color:transparent}
+.pm-list .nav-btn.active,.pm-list .nav-btn:hover{background-color:var(--c2)}
 </style>
 <link rel="icon" href="">
-<style>
-html, body { height: auto !important; min-height: 100% !important; overflow-y: auto !important; }
-body { position: static !important; display: block !important; min-height: 100dvh !important; overscroll-behavior: auto !important; }
-main { height: auto !important; overflow: visible !important; }
-.page.active:not([hidden]) { height: auto !important; max-height: none !important; overflow: visible !important; }
-.tov { overflow-y: auto; align-items: flex-start !important; }
-.tmodal { margin: auto; }
-@media (max-width: 720px), (max-height: 520px) { .hdr { position: static !important; } }
-@media (max-width: 480px) { .tmh h2 { font-size: 28px; } .tov { padding: 10px; } .tmodal { padding: 16px; } }
-</style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><span id="logoStar" class="logo-img" role="img" aria-label="mist-v4 logo"></span><span>mist-v4</span></div>
+    <div class="logo"><img id="logoStar" class="logo-img" src="" alt="mist-v4 logo"><span>mist-v4</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -617,7 +533,7 @@ main { height: auto !important; overflow: visible !important; }
 
 <div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
 <div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
-<div id="boot"><div class="bootrow"><span id="bootStar"></span><span class="bootname">mist-v4</span></div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small><span class="bootring"></span></div>
+<div id="boot"><div class="bt"><span id="bootStar"></span>mist-v4</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
 <main>
   <div class="topbar">
     <div class="pagehead">
@@ -672,7 +588,7 @@ main { height: auto !important; overflow: visible !important; }
         <div class="hero">
           <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
           <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
-          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"><animateTransform attributeName="transform" type="translate" values="6 8;-6 8;-8 -5;0 -10;8 -5;6 8" dur="6s" repeatCount="indefinite"/></path><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
+          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
         </div>
         <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
         <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
@@ -729,9 +645,9 @@ main { height: auto !important; overflow: visible !important; }
 
   <section class="page" id="page-graphs">
     <div class="card">
-      <h3>Natro graphs <span>StatMonitor report · latest</span></h3>
-      <img id="natroGraphImg" alt="Natro StatMonitor graphs" style="width:100%;display:block;border-radius:14px" onerror="document.getElementById('natroGraphMsg').style.display='block'" onload="document.getElementById('natroGraphMsg').style.display='none'">
-      <div id="natroGraphMsg" class="lbl" style="display:none;margin-top:10px">No Natro graph yet. It appears after Natro sends its next hourly report.</div>
+      <h3>Graphs <span>Natro layout · live history</span></h3>
+      <canvas id="natroCard" style="width:100%;display:block;border-radius:14px"></canvas>
+      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
     </div>
     <div class="card">
       <h3>Nectars</h3>
@@ -743,7 +659,7 @@ main { height: auto !important; overflow: visible !important; }
 
   <section class="page" id="page-hive">
     <div class="card">
-      <h3>Hive Layout <span id="hiveMeta">Gold border = gifted · Hover bee for details</span><button class="chip" style="margin-left:auto" onclick="openHiveUtils()">Open in HiveUtils</button></h3>
+      <h3>Hive Layout <span id="hiveMeta">Gold border = gifted · Hover bee for details</span><button class="chip" style="margin-left:auto" onclick="openHiveBuilder()">Open in Hive Builder</button></h3>
       <div id="hiveGridWrap">
         <div class="empty">Connect your Dashboard Key to load your live hive.</div>
       </div>
@@ -752,11 +668,19 @@ main { height: auto !important; overflow: visible !important; }
 
   <section class="page" id="page-bond">
     <div class="card">
-      <h3>Bond / Level Calculator <span>Per-level breakdown from your hive</span></h3>
+      <h3>Bond / Level Calculator <span>Up to +5 levels ahead</span></h3>
       <div class="form-row">
         <div>
-          <label>Target Level</label>
+          <label>Your bee &amp; level (from your hive)</label>
+          <select id="bondBee" onchange="pickBondBee()" style="margin-bottom:8px"></select><input type="number" id="bondCur" min="1" max="24" value="1" oninput="calcBond()">
+        </div>
+        <div>
+          <label>Target Level (max +5)</label>
           <select id="bondTgt" onchange="calcBond()"></select>
+        </div>
+        <div>
+          <label>Number of Bees</label>
+          <input type="number" id="bondBees" min="1" max="50" value="50" oninput="calcBond()">
         </div>
       </div>
       <div id="activeBondBuffs"></div>
@@ -828,7 +752,7 @@ main { height: auto !important; overflow: visible !important; }
       <ol class="steps">
         <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
         <li>Open <b>mist-v4</b> in-game and go to the <b>Webhook</b> tab.</li>
-        <li>Paste the key into <b>Dashboard Key</b>.</li>
+        <li>Paste the key into <b>Dashboard Key</b> — syncs automatically every <b>1 minute</b>.</li>
       </ol>
       <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
     </div>
@@ -836,7 +760,7 @@ main { height: auto !important; overflow: visible !important; }
 </main>
 
 <script>
-const LOGO_URI="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTM3LjM4IDEuNDcgTDQwLjY4IDIxLjY2IEw2MS4xMyAyMS40MCBMNDUuMjkgMzQuMzQgTDUyLjM4IDQ2LjI3IEwxMS42MiAxNy43MyBMOC4yNSAxMi4wNyBMMjcuMzggMTkuMzEgWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik01Mi4zOCA0Ni4yNyBMNTUuNzUgNTEuOTMgTDM2LjYyIDQ0LjY5IEwyNi42MiA2Mi41MyBMMjMuMzIgNDIuMzQgTDIuODcgNDIuNjAgTDE4LjcxIDI5LjY2IEwxMS42MiAxNy43MyBaIiBmaWxsPSIjZGRlNWYxIi8+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJzIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIzMiIgeDI9IjY0IiB5Mj0iMzIiPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9IjAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iLjUiLz48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJncmFkaWVudFRyYW5zZm9ybSIgdHlwZT0icm90YXRlIiBmcm9tPSIwIDMyIDMyIiB0bz0iMzYwIDMyIDMyIiBkdXI9IjRzIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zNy4zOCAxLjQ3IEw0MC42OCAyMS42NiBMNjEuMTMgMjEuNDAgTDQ1LjI5IDM0LjM0IEw1Mi4zOCA0Ni4yNyBMMTEuNjIgMTcuNzMgTDguMjUgMTIuMDcgTDI3LjM4IDE5LjMxIFoiIGZpbGw9InVybCgjcykiLz48cGF0aCBkPSJNNTIuMzggNDYuMjcgTDU1Ljc1IDUxLjkzIEwzNi42MiA0NC42OSBMMjYuNjIgNjIuNTMgTDIzLjMyIDQyLjM0IEwyLjg3IDQyLjYwIEwxOC43MSAyOS42NiBMMTEuNjIgMTcuNzMgWiIgZmlsbD0idXJsKCNzKSIvPjwvc3ZnPg==";
+const LOGO_URI="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTM3LjM4IDEuNDcgTDQwLjY4IDIxLjY2IEw2MS4xMyAyMS40MCBMNDUuMjkgMzQuMzQgTDUyLjM4IDQ2LjI3IEwxMS42MiAxNy43MyBMOC4yNSAxMi4wNyBMMjcuMzggMTkuMzEgWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik01Mi4zOCA0Ni4yNyBMNTUuNzUgNTEuOTMgTDM2LjYyIDQ0LjY5IEwyNi42MiA2Mi41MyBMMjMuMzIgNDIuMzQgTDIuODcgNDIuNjAgTDE4LjcxIDI5LjY2IEwxMS42MiAxNy43MyBaIiBmaWxsPSIjZGRlNWYxIi8+PC9zdmc+";
 document.querySelector('link[rel="icon"]').href=LOGO_URI;
 const VYTRIX_THEMES = [
   { name:"Sable", am:"#6c72ff", am2:"#4f55e8", vi:"#8b5cf6", bg0:"#0c0c1b", c1:"#14142b", c2:"#1b1b38", c3:"#232347", bd:"#323363", pn:"#101024", ln:"#6c72ff", tx:"#f0f2ff", mu:"#8c8eb2", rd:"#ff5d6c", gn:"#5ce6a0" },
@@ -853,7 +777,6 @@ const VYTRIX_THEMES = [
   { name:"Midnight", am:"#a9c8ff", am2:"#6f9cf0", vi:"#8aa4ff", bg0:"#0c1631", c1:"#12204a", c2:"#172a5a", c3:"#1e3570", bd:"#2b4688", pn:"#101c40", ln:"#3a5aa8", tx:"#eaf1ff", mu:"#93a8d4", rd:"#ff6b81", gn:"#6dffb0", bb:"#a9c8ff", bi:"#0b1a3a", hi:"#ffffff", ac:"#a9c8ff", s1:"#f4f9ff", s2:"#7ea6e6", s3:"#3b5f9e" },
   { name:"Sand", am:"#8a4b24", am2:"#b8743a", vi:"#b8743a", bg0:"#efe1c6", c1:"#f3e7cf", c2:"#ecdcbd", c3:"#e4d0aa", bd:"#d6bf94", pn:"#f8efdd", ln:"#c9ae7e", tx:"#3a2a1a", mu:"#8a7355", rd:"#c2410c", gn:"#2f8f4e", bb:"#7a4420", bi:"#fff7ec", hi:"#2a1b0e", ac:"#7a4420", s1:"#f0c79a", s2:"#9a5a2c", s3:"#5e3216" },
   { name:"Pine", am:"#9be8c1", am2:"#58b98f", vi:"#58b98f", bg0:"#0c211a", c1:"#112c22", c2:"#16382b", c3:"#1d4636", bd:"#25584a", pn:"#0f261e", ln:"#2f6d5a", tx:"#e8fff3", mu:"#8fc0a8", rd:"#ff7a8a", gn:"#9be8c1", bb:"#9be8c1", bi:"#0b2a1e", hi:"#ffffff", ac:"#9be8c1", s1:"#f0fff6", s2:"#58b98f", s3:"#2a7a5b" },
-  { name:"Purple", am:"#c084fc", am2:"#7c3aed", vi:"#a78bfa", bg0:"#0b0614", c1:"#1a0f2e", c2:"#241540", c3:"#2c1b4d", bd:"#4a2f7a", pn:"#140b24", ln:"#c084fc", tx:"#f5efff", mu:"#a596c2", rd:"#ff5d6c", gn:"#6dffb0" },
 ];
 
 let activeTheme = VYTRIX_THEMES.find(x=>x.name==="Dark");
@@ -872,6 +795,7 @@ function applyThemeObj(th) {
   document.querySelectorAll(".sw").forEach(el => {
     el.classList.toggle("active", el.dataset.name === activeTheme.name);
   });
+  drawCharts();
 }
 
 function initThemeSwatches() {
@@ -916,20 +840,15 @@ function drawHexCell(cx, cy, rad) {
   bgCtx.closePath();
 }
 
-// Pointer glow: hex cells within 150px of the cursor get 15% brighter; press or drag adds a fading glow.
+// Pointer glow: hex cells near a press or drag get 10% brighter, then fade. No click effect or DOM element.
 const bgPokes = [];
 const BG_GLOW_RADIUS = 150, BG_GLOW_TIME = 1.2;
 function bgPoke(x, y) {
   bgPokes.push({ x, y, t: performance.now() });
   if (bgPokes.length > 12) bgPokes.shift();
 }
-let bgCursor = null;
 function bgGlowAt(x, y, now) {
   let g = 0;
-  if (bgCursor) {
-    const dc = Math.hypot(x - bgCursor.x, y - bgCursor.y);
-    if (dc <= BG_GLOW_RADIUS) g += 1 - dc / BG_GLOW_RADIUS;
-  }
   for (const p of bgPokes) {
     const age = (now - p.t) / 1000;
     if (age < 0 || age > BG_GLOW_TIME) continue;
@@ -941,8 +860,6 @@ function bgGlowAt(x, y, now) {
 }
 let bgLastDragPoke = 0;
 window.addEventListener("pointerdown", e => bgPoke(e.clientX, e.clientY), { passive: true });
-window.addEventListener("pointermove", e => { bgCursor = { x: e.clientX, y: e.clientY }; }, { passive: true });
-window.addEventListener("pointerleave", () => { bgCursor = null; });
 window.addEventListener("pointermove", e => {
   if (!(e.buttons & 1)) return;              // only while dragging with the left button
   const now = performance.now();
@@ -974,14 +891,14 @@ function renderBg(ts) {
         let alpha = 0.06;
         if (bgMode === "hex") {
           const wave = Math.sin((cx + cy) * 0.009 - t * 1.55);
-          alpha = 0.05 + Math.pow(Math.max(0, wave), 2.4) * 0.34;
+          alpha = 0.03 + Math.pow(Math.max(0, wave), 2.4) * 0.24;
         } else {
           const seed = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453;
           const ph = (seed - Math.floor(seed)) * Math.PI * 2;
-          alpha = 0.05 + Math.pow((Math.sin(t * 1.4 + ph) + 1) * 0.5, 2.2) * 0.32;
+          alpha = 0.03 + Math.pow((Math.sin(t * 1.4 + ph) + 1) * 0.5, 2.2) * 0.22;
         }
         drawHexCell(cx, cy, rad - 1);
-        const glowAlpha = Math.min(1, alpha * (1 + 0.15 * bgGlowAt(cx, cy, ts)));
+        const glowAlpha = Math.min(1, alpha * (1 + 0.1 * bgGlowAt(cx, cy, ts)));
         bgCtx.strokeStyle = `rgba(${lr},${lg},${lb},${glowAlpha.toFixed(3)})`;
         bgCtx.stroke();
       }
@@ -1216,7 +1133,7 @@ function go(id, btn) {
   document.getElementById("pageTitle").textContent = names[id] || id;
   document.getElementById("pmList").classList.remove("open");
   document.querySelectorAll(".pm-list .nav-btn").forEach(b => b.classList.toggle("active", b.getAttribute("onclick").includes("'" + id + "'")));
-  if (id === "graphs") refreshNatroGraph();
+  if (id === "graphs") drawCharts();
 }
 function toggleMenu(e) { e && e.stopPropagation(); document.getElementById("pmList").classList.toggle("open"); }
 document.addEventListener("click", () => document.getElementById("pmList").classList.remove("open"));
@@ -1282,6 +1199,7 @@ function renderState(s) {
   renderNectars(s?.nectars || {});
   renderHive(s?.hive || []);
   renderOverview(s, hasData);
+  drawCharts();
 
   if (s?.inventory && typeof s.inventory === "object") {
     Object.entries(s.inventory).forEach(([k, v]) => { if (typeof v === "number") ownedState[k] = v; });
@@ -1381,49 +1299,25 @@ function renderNectars(nectars) {
   });
 }
 
-function hbBee(b) {
-  return String(b.bee || b.name || b.beeType || "").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
-}
-function hbLevel(b) {
-  const n = parseInt(String(b.level ?? "").replace(/[^0-9]/g, ""), 10);
-  return Number.isFinite(n) && n > 0 ? Math.min(24, n) : 1;
-}
-const HU_BEES = "Basic Bomber Brave Bumble Cool Hasty Looker Rad Rascal Stubborn Bubble Bucko Commander Demo Exhausted Fire Frosty Honey Rage Riley Shocked Baby Carpenter Demon Diamond Lion Music Ninja Shy Buoyant Fuzzy Precise Spicy Tadpole Vector Bear Cobalt Crimson Digital Festive Gummy Photon Puppy Tabby Vicious Windy".split(" ");
-function huCode(list) {
-  const bees = list.filter(b => Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)));
-  const cols = [...new Set(bees.map(b => Number(b.x)))].sort((a, b) => a - b);
-  if (cols.length > 5) return { error: "Hive columns don't match the 5-wide layout HiveUtils expects." };
-  const slots = Array.from({ length: 50 }, () => "");
-  let unknown = 0;
-  bees.forEach(b => {
-    const c = cols.indexOf(Number(b.x));
-    const colBees = bees.filter(o => Number(o.x) === Number(b.x)).sort((p, q) => Number(p.y) - Number(q.y));
-    const r = colBees.indexOf(b);
-    const name = hbBee(b).replace(/ ?Bee$/i, "").trim();
-    if (!HU_BEES.includes(name)) { unknown++; return; }
-    const lv = hbLevel(b);
-    const mut = String(b.mutation || "");
-    const q = String(b.beequip || "");
-    const extra = "!" + encodeURIComponent(JSON.stringify({ lv }));
-    const slot = name + (b.gifted ? "*" : "") + (mut ? "/" + mut : "") + (q ? "~" + q : "") + extra;
-    const n = r * 5 + c;
-    if (n < 50) slots[n] = slot;
-  });
-  return { code: "HIVE1:" + slots.join(","), unknown };
-}
-function openHiveUtils() {
+function openHiveBuilder() {
   const hive = Array.isArray(currentState?.hive) ? currentState.hive : [];
-  if (!hive.length) return;
-  const r = huCode(hive);
-  if (r.error) { alert(r.error); return; }
-  window.open("https://hiveutils.github.io/#h=" + encodeURIComponent(r.code), "_blank", "noopener");
-}
-function hbPayload(list) {
-  return list.map(b => ({ bee: hbBee(b), level: hbLevel(b), gifted: !!b.gifted, mutation: b.mutation || "" }));
+  const encoded = encodeURIComponent(JSON.stringify(hive.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
+  window.open("https://bss-hive-builder.netlify.app/?data=" + encoded, "_blank");
 }
 
 function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
+  const hbEntries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
+  if (hbEntries.length) {
+    const enc = encodeURIComponent(JSON.stringify(hbEntries.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
+    const src = "https://bss-hive-builder.netlify.app/?data=" + enc;
+    meta.textContent = `${hbEntries.length} bees · Hive Builder`;
+    if (wrap.dataset.src !== src) {
+      wrap.dataset.src = src;
+      wrap.innerHTML = `<iframe src="${src}" title="Hive Builder" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:640px;border:0;border-radius:14px;background:var(--c1)"></iframe><div class="ok" style="margin-top:8px">If the Hive Builder doesn't appear above, <a href="${src}" target="_blank" rel="noopener">open it in a new tab</a>.</div>`;
+    }
+    return;
+  }
   const entries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
   if (!entries.length) {
     meta.textContent = "Gold border = gifted · Hover bee for details";
@@ -1438,26 +1332,20 @@ function renderHive(hive) {
   }).sort((a,b) => (Number(a.y)||0) - (Number(b.y)||0) || (Number(a.x)||0) - (Number(b.x)||0));
   meta.textContent = `${unique.length} bees · ${unique.filter(b => b.gifted === true || b.gifted === "true").length} gifted · Hover bee for details`;
   const grid = document.createElement("div");
-  grid.className = "hive-cols";
-  const colXs = [...new Set(unique.map(b => Number(b.x) || 0))].sort((a, c) => a - c);
-  colXs.forEach((cx, ci) => {
-    const col = document.createElement("div");
-    col.className = "hive-col" + (ci % 2 ? " odd" : "");
-    unique.filter(b => (Number(b.x) || 0) === cx)
-      .sort((a, c) => (Number(a.y) || 0) - (Number(c.y) || 0))
-      .forEach(b => {
-        const beeName = hbBee(b) || "Basic Bee";
-        const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
-        const level = hbLevel(b);
-        const gifted = b.gifted === true || b.gifted === "true";
-        const d = document.createElement("div");
-        d.className = "hex" + (gifted ? " gifted" : "");
-        d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
-        attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
-        bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`].filter(Boolean));
-        col.appendChild(d);
-      });
-    grid.appendChild(col);
+  grid.className = "hive-wrap";
+  unique.forEach((b, index) => {
+    const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
+    const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
+    const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
+    const gifted = b.gifted === true || b.gifted === "true";
+    const d = document.createElement("div");
+    d.className = "hex" + (gifted ? " gifted" : "");
+    d.style.gridColumn = String((index % 5) + 1);
+    d.style.gridRow = String(Math.floor(index / 5) + 1);
+    d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
+    attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+    bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
+    grid.appendChild(d);
   });
   wrap.replaceChildren(grid);
 }
@@ -1493,24 +1381,91 @@ function drawArea(id, vals, c1, c2, fillAlpha) {
   ctx.fillStyle = g; ctx.fill();
 }
 // Natro Macro stat card (submacros/StatMonitor.ahk), drawn in Natro's own units: 4320 wide.
+const NATRO_CARD = { bg: "#121212", panel: "#201e20", panelEdge: "#282628", graphBg: "rgba(20,20,20,0.5)", grid: "rgba(192,192,240,0.25)" };
+function natroRect(g, b, r, fill, stroke, lw) {
+  g.beginPath(); g.moveTo(b.x + r, b.y);
+  g.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, r); g.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, r);
+  g.arcTo(b.x, b.y + b.h, b.x, b.y, r); g.arcTo(b.x, b.y, b.x + b.w, b.y, r); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.stroke(); }
+}
+function natroPlot(g, b, vals, max, color, fmtFn) {
+  g.fillStyle = NATRO_CARD.graphBg; g.fillRect(b.x - 60, b.y, b.w + 120, b.h);
+  g.strokeStyle = NATRO_CARD.grid; g.lineWidth = 4;
+  for (let i = 0; i <= 10; i++) { const gx = b.x + b.w * i / 10; g.beginPath(); g.moveTo(gx, b.y); g.lineTo(gx, b.y + b.h); g.stroke(); }
+  for (let i = 0; i <= 4; i++) { const gy = b.y + b.h * i / 4; g.beginPath(); g.moveTo(b.x - 60, gy); g.lineTo(b.x + b.w + 60, gy); g.stroke(); }
+  g.fillStyle = "#c8c8d8"; g.font = "600 34px ui-monospace, Menlo, monospace"; g.textAlign = "right"; g.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) g.fillText(fmtFn(max * (1 - i / 4)), b.x - 80, b.y + b.h * i / 4);
+  if (vals.length < 2) { g.textAlign = "center"; g.fillText("Waiting for live history…", b.x + b.w / 2, b.y + b.h / 2); return; }
+  const pts = vals.map((v, i) => [b.x + b.w * i / (vals.length - 1), b.y + b.h - Math.min(1, Math.max(0, v / max)) * b.h]);
+  const grad = g.createLinearGradient(0, b.y, 0, b.y + b.h); grad.addColorStop(0, color + "88"); grad.addColorStop(1, color + "00");
+  g.beginPath(); g.moveTo(pts[0][0], b.y + b.h); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length - 1][0], b.y + b.h); g.closePath();
+  g.fillStyle = grad; g.fill();
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = color; g.lineWidth = 10; g.lineJoin = "round"; g.stroke();
+  const last = pts[pts.length - 1]; g.beginPath(); g.arc(last[0], last[1], 22, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+}
+function natroCardRender(canvas, hist) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(320, canvas.clientWidth || 900), S = cssW / 4320, cssH = Math.round(2118 * S);
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+  g.fillStyle = NATRO_CARD.bg; g.fillRect(0, 0, 4320, 2118);
+  const honey = (hist.honeyPerSec || []).filter(Number.isFinite);
+  const bag = (hist.backpack || []).filter(Number.isFinite);
+  const title = (text, y) => { g.fillStyle = "#ffffff"; g.font = "700 64px Inter, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(text, 2160, y); };
+  const readout = (text, y, color) => { g.fillStyle = color; g.font = "800 64px Inter, system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "top"; g.fillText(text, 4140, y); };
+  // HONEY/SEC
+  natroRect(g, { x: 120, y: 120, w: 4080, h: 1080 }, 20, NATRO_CARD.panel, NATRO_CARD.panelEdge, 10);
+  title("HONEY/SEC", 136);
+  readout(honey.length ? fmt(honey[honey.length - 1]) + "/s" : "—", 136, activeTheme.am);
+  natroPlot(g, { x: 440, y: 250, w: 3600, h: 800 }, honey, Math.max(1, ...honey) * 1.1, activeTheme.am, v => fmt(v));
+  // BACKPACK
+  natroRect(g, { x: 120, y: 1320, w: 4080, h: 678 }, 20, NATRO_CARD.panel, NATRO_CARD.panelEdge, 10);
+  title("BACKPACK", 1336);
+  readout(bag.length ? Math.round(bag[bag.length - 1]) + "%" : "—", 1336, activeTheme.gn);
+  natroPlot(g, { x: 440, y: 1450, w: 3600, h: 400 }, bag, 100, activeTheme.gn, v => Math.round(v) + "%");
+}
+function saveNatroCard() {
+  const c = document.getElementById("natroCard"); if (!c) return;
+  const a = document.createElement("a"); a.download = "mist-v4-graphs.png"; a.href = c.toDataURL("image/png"); a.click();
+}
+function drawCharts() {
+  const h = currentState?.history || {};
+  natroCardRender(document.getElementById("natroCard"), h);
+}
 function populateBondBees(hive) {
-  window.bondHive = (Array.isArray(hive) ? hive : []).map(b => ({ n: hbBee(b) || "Bee", l: hbLevel(b) }));
-  syncBondTargets();
+  const sel = document.getElementById("bondBee");
+  const bees = hive.map(b => ({ n: String(b.bee || b.name || b.beeType || "Bee"), l: Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))) })).sort((a, b) => b.l - a.l);
+  if (!bees.length) return;
+  sel.innerHTML = "";
+  bees.forEach(b => { const o = document.createElement("option"); o.value = b.l; o.textContent = `${b.n} · Lv ${b.l}`; sel.appendChild(o); });
+  sel.selectedIndex = 0;
+  document.getElementById("bondBees").value = bees.length;
+  document.getElementById("bondCur").value = bees[0].l;
+  document.getElementById("bondCur").style.display = "none";
   calcBond();
 }
+function pickBondBee() { document.getElementById("bondCur").value = document.getElementById("bondBee").value; calcBond(); }
 function syncBondTargets() {
+  const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
   const sel = document.getElementById("bondTgt");
-  if (sel.options.length) return;
-  for (let t = 2; t <= 25; t++) {
+  const prev = parseInt(sel.value) || Math.min(25, cur + 1);
+  sel.innerHTML = "";
+  for (let t = cur + 1; t <= Math.min(25, cur + 5); t++) {
     const o = document.createElement("option");
     o.value = t; o.textContent = `Level ${t}`;
-    if (t === 9) o.selected = true;
+    if (t === prev) o.selected = true;
     sel.appendChild(o);
   }
 }
 function calcBond() {
+  const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
   syncBondTargets();
-  const tgt = parseInt(document.getElementById("bondTgt").value, 10) || 9;
+  const tgt = parseInt(document.getElementById("bondTgt").value) || Math.min(25, cur + 1);
+  const bees = Math.max(1, Math.min(50, parseInt(document.getElementById("bondBees").value) || 1));
   const moonPct = Math.max(0, Math.min(10, parseFloat(document.getElementById("moonBondPct").value) || 0));
   const puppyPct = parseFloat(document.getElementById("hasPuppy").value) || 0;
   const buffBox = document.getElementById("activeBondBuffs");
@@ -1526,34 +1481,19 @@ function calcBond() {
     p.append(img, `Gifted Puppy Bee: +${puppyPct}%`); buffBox.appendChild(p);
   }
   const bpt = 10 * (1 + (moonPct + puppyPct) / 100);
-  const bees = window.bondHive || [];
-  const groups = {};
-  bees.forEach(b => { groups[b.l] = (groups[b.l] || 0) + 1; });
-  const levels = Object.keys(groups).map(Number).sort((a, b) => a - b);
-  let totalTreats = 0, atTarget = 0, totalBees = bees.length;
-  const rows = levels.map(lv => {
-    const count = groups[lv];
-    if (lv >= tgt) { atTarget += count; return { lv, count, per: 0, total: 0 }; }
-    let need = 0; for (let k = lv; k < tgt; k++) need += (BOND_REQ[k] || 0);
-    const per = Math.ceil(need / bpt);
-    totalTreats += per * count;
-    return { lv, count, per, total: per * count };
-  });
-  const honey = totalTreats * 10000;
-  const rowHtml = rows.map(r => `<tr><td class="mono">Lv ${r.lv}</td><td class="mono">${r.count}</td><td class="mono">${r.lv >= tgt ? "Done" : fmt(r.per)}</td><td class="mono">${fmt(r.total)}</td></tr>`).join("");
-  document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px"><div><div class="kpi-lbl">Total Honey</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(honey)}</div></div><div><div class="kpi-lbl">Total Treats</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(totalTreats)}</div></div><div><div class="kpi-lbl">Bees (${totalBees})</div><div class="mono" style="font-size:18px;font-weight:800">${atTarget} already at Lv ${tgt}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div></div>`
-    + (rows.length ? `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Current level</th><th style="text-align:left">Bees</th><th style="text-align:left">Treats / bee</th><th style="text-align:left">Total treats</th></tr></thead><tbody>${rowHtml}</tbody></table>` : `<div class="empty">Connect your Dashboard Key to load your hive.</div>`);
+  const nextLevelReq = BOND_REQ[cur] || 0;
+  const nextLevelTreats = Math.ceil(nextLevelReq / bpt);
+  let totalBond = 0; for (let lv = cur; lv < tgt; lv++) totalBond += (BOND_REQ[lv] || 0);
+  const treatsPerBee = Math.ceil(totalBond / bpt);
+  document.getElementById("bondOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Honey (${bees} bees)</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(treatsPerBee*bees*10000)}</div></div><div><div class="kpi-lbl">Total Treats</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*bees)}</div></div><div><div class="kpi-lbl">Bond / Treat</div><div class="mono" style="font-size:18px;font-weight:800">${bpt.toFixed(1)}</div></div><div><div class="kpi-lbl">Per Bee (${cur} → ${tgt})</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(treatsPerBee*10000)}</div></div></div>`;
 }
 function initRecipes() {
   const sel = document.getElementById("recSelect");
-  const ph = document.createElement("option"); ph.value = ""; ph.textContent = "Choose a recipe…"; sel.appendChild(ph);
   Object.keys(RECIPES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o); });
-  sel.value = "";
   buildRecipeInputs();
 }
 function buildRecipeInputs() {
   const name = document.getElementById("recSelect").value, rec = RECIPES[name];
-  if (!rec) { document.getElementById("recSelectedPreview").innerHTML = `<span class="kpi-lbl">No recipe selected</span>`; document.getElementById("recOwnedWrap").innerHTML = ""; document.getElementById("recOut").innerHTML = ""; return; }
   document.getElementById("recSelectedPreview").innerHTML = `<div class="icon-box" style="width:40px;height:40px"><img id="recTargetImg" alt="" style="width:32px;height:32px;object-fit:contain"></div><strong>${name}</strong>`;
   attachImg(document.getElementById("recTargetImg"), { name });
   const wrap = document.getElementById("recOwnedWrap"); wrap.innerHTML = "";
@@ -1566,17 +1506,20 @@ function buildRecipeInputs() {
 }
 function calcRecipe() {
   const name = document.getElementById("recSelect").value, qty = Math.max(1, parseInt(document.getElementById("recQty").value)||1), rec = RECIPES[name];
-  if (!rec) { document.getElementById("recOut").innerHTML = ""; return; }
+  const missing = [];
+  Object.entries(rec).forEach(([ing, each]) => { const need = each*qty, have = ownedState[ing]||0; if (have < need) missing.push([ing, need-have, need]); });
   const out = document.getElementById("recOut");
-  const rows = Object.entries(rec).map(([ing, each]) => {
-    const cost = each * qty, have = ownedState[ing] || 0, left = Math.max(0, cost - have);
-    return { ing, cost, have, left };
+  if (!missing.length) { out.innerHTML = `<div class="ok-banner">Ready to craft ${qty}× ${name}!</div>`; return; }
+  out.innerHTML = `<div class="kpi-lbl" style="margin-bottom:8px">Still need for ${qty}× ${name}</div>`;
+  missing.forEach(([ing, m, need]) => {
+    const row = document.createElement("div"); row.className = "missing-item";
+    const left = document.createElement("div"); left.className = "missing-left";
+    const img = document.createElement("img"); attachImg(img, { name: ing });
+    const lbl = document.createElement("span"); lbl.textContent = ing;
+    left.append(img, lbl);
+    const right = document.createElement("span"); right.className = "need"; right.textContent = fmt(m);
+    row.append(left, right); out.appendChild(row);
   });
-  const allDone = rows.every(r => r.left === 0);
-  const body = rows.map(r => `<tr><td><span style="display:inline-flex;align-items:center;gap:8px"><img alt="" data-ing="${r.ing}" style="width:22px;height:22px;object-fit:contain"></span> ${r.ing}</td><td class="mono">${fmt(r.cost)}</td><td class="mono">${fmt(r.have)}</td><td class="mono" style="color:${r.left ? "var(--rd)" : "var(--gn)"}">${fmt(r.left)}</td></tr>`).join("");
-  out.innerHTML = (allDone ? `<div class="ok-banner">Ready to craft ${qty}× ${name}!</div>` : "")
-    + `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Ingredient</th><th style="text-align:left">Cost</th><th style="text-align:left">Owned</th><th style="text-align:left">Still need</th></tr></thead><tbody>${body}</tbody></table>`;
-  out.querySelectorAll("img[data-ing]").forEach(img => attachImg(img, { name: img.dataset.ing }));
 }
 function ticketPrice(n) { return n <= 500 ? 100000 + 1000 * Math.pow(n, 1.2) : 100000 + 1000 * Math.pow(n, 1.7); }
 function calcTickets() {
@@ -1587,27 +1530,13 @@ function calcTickets() {
   let total = 0; for (let i = purchased+1; i <= purchased+amt; i++) total += ticketPrice(i);
   document.getElementById("tkOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Cost (${amt.toLocaleString()})</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(total)}</div></div><div><div class="kpi-lbl">Est. Already Bought</div><div class="mono" style="font-size:18px;font-weight:800">${purchased.toLocaleString()}</div></div><div><div class="kpi-lbl">Last Ticket Price</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(ticketPrice(purchased+amt))}</div></div><div><div class="kpi-lbl">Avg / Ticket</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(total/amt)}</div></div></div>`;
 }
-function refreshNatroGraph() {
-  const key = getApiKey();
-  if (!key || location.protocol === "file:") return;
-  document.getElementById("natroGraphImg").src = `/api/natro-graph?key=${encodeURIComponent(key)}&t=${Date.now()}`;
-}
-setInterval(() => {
-  const page = document.getElementById("page-graphs");
-  if (page && page.classList.contains("active")) refreshNatroGraph();
-}, 30000);
-let lastStateText = null;
 async function fetchLiveState() {
   const key = getApiKey();
   if (!key || location.protocol === "file:") { renderState(null); return; }
-  if (document.hidden) return;
   try {
     const res = await fetch(`/api/state?key=${encodeURIComponent(key)}`);
     if (!res.ok) return;
-    const text = await res.text();
-    if (text === lastStateText) return;
-    lastStateText = text;
-    renderState(JSON.parse(text));
+    renderState(await res.json());
   } catch {}
 }
 async function generateDashboardKey() {
@@ -1644,17 +1573,17 @@ function copyKey() {
 
 initThemeSwatches();
 document.getElementById("apiKeyInput").value = getApiKey();
-initRecipes(); calcBond(); calcTickets();
+initRecipes(); calcBond(); calcTickets(); drawCharts();
+
 /* ===== VYTRIX theme popup, overview, boot ===== */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const STAR_LIT_D="M37.38 1.47 L40.68 21.66 L61.13 21.40 L45.29 34.34 L52.38 46.27 L11.62 17.73 L8.25 12.07 L27.38 19.31 Z";const STAR_SHADE_D="M52.38 46.27 L55.75 51.93 L36.62 44.69 L26.62 62.53 L23.32 42.34 L2.87 42.60 L18.71 29.66 L11.62 17.73 Z";
 let starUid=0;
-function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/>${starShade()}</svg>`}
-let starShadeId=0;function starShade(){const id="sh"+(++starShadeId);return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="64" y2="32"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite"/></linearGradient></defs><path d="${STAR_LIT_D}" fill="url(#${id})"/><path d="${STAR_SHADE_D}" fill="url(#${id})"/>`}
+function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/></svg>`}
 function ribbons(w,h,n){let s=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g class="rib" fill="none" stroke="url(#rbg)" stroke-width=".8">`;
 for(let k=0;k<n;k++){const o=k*2.6;s+=`<path opacity="${(.9-k/n*.6).toFixed(2)}" d="M-10 ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`}return s+"</g>"}
-const POP_THEMES=[["Honey","#2a1d05,#6b4a12","#ffc23d","#0a0710"],["Purple","#2a1048,#5b2d8f","#c084fc","#0b0614"],["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
+const POP_THEMES=[["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
 const BG_MODES=[["hex","Hex wave"],["hex_pulse","Hex pulse"],["aurora","Aurora"],["grid","Grid"],["stars","Stars"],["none","None"]];
 function drawThemePop(){const cur=activeTheme.name;
  document.getElementById("tgrid").innerHTML=POP_THEMES.map(([n,g,tb,ti])=>{const th=VYTRIX_THEMES.find(x=>x.name===n);const sv=`--s1:${th.s1||th.tx};--s2:${th.s2||th.mu};--s3:${th.s3||th.mu}`;
@@ -1691,15 +1620,8 @@ function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!
  drawArea("ovChart",s?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66")}
 /* init */
 (function(){const th=lsGet("vytrix_theme");applyThemeObj(VYTRIX_THEMES.find(x=>x.name===(th||"Dark"))||VYTRIX_THEMES.find(x=>x.name==="Dark"));const bg=lsGet("vytrix_bg");if(bg)setBgMode(bg);
- refreshStars();document.getElementById("bootStar").innerHTML=star3d(56);(()=>{const el=document.getElementById("logoStar");if(el){const s=document.createElement("span");s.id="logoStar";s.className="logo-img";s.innerHTML=star3d(30);el.replaceWith(s)}})();const bar=document.getElementById("bootBar"),b=document.getElementById("boot"),T=(f,ms)=>setTimeout(f,ms);
- T(()=>b.classList.add("dim"),0);
- T(()=>b.classList.add("star"),350);
- T(()=>b.classList.add("name"),950);
- T(()=>b.classList.add("bar"),1250);
- T(()=>{b.classList.add("ready");document.getElementById("bootTxt").textContent="Ready"},2500);
- T(()=>b.classList.add("ringfx"),2950);
- T(()=>b.classList.add("out"),3300);
- T(()=>b.remove(),3950);})();
+ refreshStars();document.getElementById("bootStar").innerHTML=star3d(56);(()=>{const el=document.getElementById("logoStar");if(el){const s=document.createElement("span");s.id="logoStar";s.className="logo-img";s.innerHTML=star3d(30);el.replaceWith(s)}})();const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));setTimeout(()=>document.getElementById("bootTxt").textContent="Ready",1400);setTimeout(()=>b.classList.add("out"),1900);setTimeout(()=>b.remove(),2700)})();
 
 
 /* demo mode: open VYTRIX_Dashboard.html#demo to preview without the script running */
@@ -1710,12 +1632,15 @@ if(location.hash==="#demo"){fetchLiveState=async function(){};
  tick();setInterval(tick,2000)}
 
 fetchLiveState();
-setInterval(fetchLiveState, 3000);
+setInterval(fetchLiveState, 5000);
 (function connectLiveStream(){
   const key = getApiKey();
   if (!key || location.protocol === "file:" || !window.EventSource) return;
   const es = new EventSource(`/api/stream?key=${encodeURIComponent(key)}`);
   let pending = null;
+  es.addEventListener("state", (e) => {
+    try { renderState(JSON.parse(e.data)); } catch { fetchLiveState(); }
+  });
   es.addEventListener("update", () => {
     clearTimeout(pending);
     pending = setTimeout(fetchLiveState, 60);
