@@ -3,12 +3,14 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const statCard = require("./statcard.js");
 
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
+const DASHBOARD_URL = process.env.VYTRIX_DASHBOARD_URL || "https://vytrix-dashboard-wvse.onrender.com/";
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
@@ -127,6 +129,22 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" wi
 
 let natroIndex = null;
 let natroIndexAt = 0;
+
+function resolveLocalAssetFallback(name) {
+  const clean = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const subdirs = ["planters", "nectars", "fields"];
+  for (const sub of subdirs) {
+    const dir = path.join(__dirname, "assets", sub);
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (!file.toLowerCase().endsWith(".png")) continue;
+      const base = file.slice(0, -4).toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (base === clean) return path.join(dir, file);
+    }
+  }
+  return null;
+}
+
 function natroLookup(name) {
   const now = Date.now();
   if (!natroIndex || now - natroIndexAt > 30000) {
@@ -143,7 +161,16 @@ function natroLookup(name) {
     natroIndexAt = now;
   }
   const low = String(name).toLowerCase();
-  return natroIndex.get(low) || natroIndex.get("pbm" + low) || null;
+  const found = natroIndex.get(low) || natroIndex.get("pbm" + low);
+  if (found) return found;
+  for (const suffix of ["nectar", "planter", "field", "patch", "forest", "bee"]) {
+    if (low.endsWith(suffix) && low.length > suffix.length) {
+      const trimmed = low.slice(0, -suffix.length);
+      const hit = natroIndex.get(trimmed) || natroIndex.get("pbm" + trimmed);
+      if (hit) return hit;
+    }
+  }
+  return null;
 }
 
 function sendJson(res, code, data) {
@@ -276,16 +303,15 @@ const server = http.createServer(async (req, res) => {
     return res.end(LOGO_SVG);
   }
 
-  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
-    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
-      if (err) {
-        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
-        return res.end(LOGO_SVG);
-      }
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
-      res.end(data);
-    });
-    return;
+  if (["/VYTRIX_Logo.png", "/mist-v4_Logo.png"].includes(pathname) && req.method === "GET") {
+    const candidates = [path.join(__dirname, "VYTRIX_Logo.png"), path.join(__dirname, "mist-v4_Logo.png")];
+    const found = candidates.find((f) => fs.existsSync(f));
+    if (!found) {
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
+      return res.end(LOGO_SVG);
+    }
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
+    return fs.createReadStream(found).pipe(res);
   }
 
   if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
@@ -301,10 +327,21 @@ const server = http.createServer(async (req, res) => {
     const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
     if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
     const real = natroLookup(name);
-    const file = real ? path.join(NATRO_DIR, real + ".png") : null;
+    let file = real ? path.join(NATRO_DIR, real + ".png") : null;
+    if (!file || !fs.existsSync(file)) {
+      file = resolveLocalAssetFallback(name);
+    }
     if (!file || !fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
     return fs.createReadStream(file).pipe(res);
+  }
+
+  if (pathname === "/api/graph.png" && req.method === "GET") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!key || !userStates[key]) return sendJson(res, 404, { error: "Unknown key" });
+    const png = statCard.render(userStates[key]);
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
+    return res.end(png);
   }
 
   if (pathname === "/api/natro-assets" && req.method === "GET") {
@@ -316,6 +353,10 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/api/natro-assets/sync" && req.method === "POST") {
     syncNatroAssets();
     return sendJson(res, 202, { status: "loading" });
+  }
+
+  if (pathname === "/health" && req.method === "GET") {
+    return sendJson(res, 200, { ok: true, dashboardUrl: DASHBOARD_URL, natroIcons: countNatroIcons() });
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
