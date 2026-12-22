@@ -1,4 +1,3 @@
-// VYTRIX_Relay_Server.js
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
@@ -8,64 +7,7 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
-const LOGO_PNG_FILE = path.join(__dirname, "VYTRIX_Logo.png");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
-const NATRO_DIR = path.join(__dirname, "assets", "natro");
-const NATRO_REPO = "NatroTeam/NatroMacro";
-const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-let natroState = { status: "idle", icons: 0, error: null };
-const ONLINE_WINDOW_MS = 15000;
-
-function httpGetText(url, redirectsLeft = 3) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { "User-Agent": "mist-v4-relay/1.0", Accept: "application/vnd.github+json" } }, (resp) => {
-      if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location && redirectsLeft > 0) {
-        resp.resume();
-        return resolve(httpGetText(resp.headers.location, redirectsLeft - 1));
-      }
-      if (resp.statusCode !== 200) { resp.resume(); return reject(new Error("HTTP " + resp.statusCode + " for " + url)); }
-      let data = "";
-      resp.setEncoding("utf8");
-      resp.on("data", (c) => { data += c; });
-      resp.on("end", () => resolve(data));
-    });
-    req.on("error", reject);
-    req.setTimeout(20000, () => req.destroy(new Error("timeout")));
-  });
-}
-
-function countNatroIcons() {
-  try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
-}
-
-async function syncNatroAssets() {
-  if (natroState.status === "loading") return;
-  natroState = { status: "loading", icons: countNatroIcons(), error: null };
-  try {
-    fs.mkdirSync(NATRO_DIR, { recursive: true });
-    const repo = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}`));
-    const branch = repo.default_branch || "main";
-    const tree = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}/git/trees/${branch}?recursive=1`));
-    const files = (tree.tree || []).map((e) => e.path).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
-    if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
-    for (const f of files) {
-      const txt = await httpGetText(`https://raw.githubusercontent.com/${NATRO_REPO}/${branch}/${f}`);
-      const pat = /(bitmaps\["([A-Za-z0-9_]+)"\]|(pBM[A-Za-z0-9_]+))\s*:=\s*Gdip_BitmapFromBase64\("([A-Za-z0-9+\/=]+)"\)/g;
-      for (const m of txt.matchAll(pat)) {
-        const name = m[2] || m[3];
-        const file = path.join(NATRO_DIR, name + ".png");
-        if (fs.existsSync(file)) continue;
-        const data = Buffer.from(m[4], "base64");
-        if (data.subarray(0, 8).equals(PNG_SIG)) fs.writeFileSync(file, data);
-      }
-    }
-    natroState = { status: "ready", icons: countNatroIcons(), error: null };
-    console.log(`Natro icons ready: ${natroState.icons}`);
-  } catch (e) {
-    natroState = { status: "error", icons: countNatroIcons(), error: String(e.message || e) };
-    console.log("Natro icon sync failed: " + natroState.error);
-  }
-}
 
 function blankState() {
   return {
@@ -92,13 +34,11 @@ function blankState() {
     guidingStar: [],
     planters: [],
     nectars: {},
-    buffs: {},
-    stats: {},
     itemsDelta: {},
     inventory: {},
     bondBuffs: { moonAmulet: 0, giftedPuppy: false },
-    history: { honeyPerSec: [], backpack: [], buffs: {} },
-    theme: { name: "Purple", am: "#a855f7", am2: "#7e22ce", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
+    history: { honeyPerSec: [], backpack: [] },
+    theme: { am: "#ffbe46", am2: "#9b5cff", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
     logs: [],
   };
 }
@@ -119,7 +59,7 @@ function scheduleSave() {
   saveTimer = setTimeout(() => {
     saveTimer = null;
     try { fs.writeFileSync(DATA_FILE, JSON.stringify(userStates)); } catch {}
-  }, 20000);
+  }, 1500);
 }
 
 const thumbCache = new Map();
@@ -167,7 +107,7 @@ function getKeyFromReq(req, fullUrl, body) {
 
 function fetchJson(targetUrl) {
   return new Promise((resolve, reject) => {
-    const req = https.get(targetUrl, { headers: { "User-Agent": "mist-v4-Dashboard/1.0" } }, (resp) => {
+    const req = https.get(targetUrl, { headers: { "User-Agent": "soren-Dashboard/1.0" } }, (resp) => {
       let data = "";
       resp.on("data", (c) => { data += c; });
       resp.on("end", () => {
@@ -193,48 +133,11 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
-const streamClients = new Map();
-
-function notifyStream(key, updatedAt) {
-  const set = streamClients.get(key);
-  if (!set) return;
-  const msg = `event: update\ndata: ${updatedAt}\n\n`;
-  for (const client of set) client.write(msg);
-}
-
-function openStream(req, res, key) {
-  res.writeHead(200, {
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache, no-transform",
-    "Connection": "keep-alive",
-    "X-Accel-Buffering": "no",
-    "Access-Control-Allow-Origin": "*",
-  });
-  res.write("retry: 2000\n\n");
-  if (!streamClients.has(key)) streamClients.set(key, new Set());
-  streamClients.get(key).add(res);
-  const ping = setInterval(() => res.write(": ping\n\n"), 15000);
-  req.on("close", () => {
-    clearInterval(ping);
-    const set = streamClients.get(key);
-    if (set) {
-      set.delete(res);
-      if (!set.size) streamClients.delete(key);
-    }
-  });
-}
-
-function serveLogo(res, filePath, contentType) {
-  if (!fs.existsSync(filePath)) return sendJson(res, 404, { error: "Logo file not found" });
-  res.writeHead(200, { "Content-Type": contentType, "Cache-Control": "public, max-age=86400" });
-  return fs.createReadStream(filePath).pipe(res);
-}
-
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = fullUrl.pathname.replace(/\/+$/, "") || "/";
+  const pathname = fullUrl.pathname;
 
   if (pathname === "/" || pathname === "/index.html") {
     if (fs.existsSync(DASHBOARD_FILE)) {
@@ -244,32 +147,22 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
-  if ((pathname === "/VYTRIX_Logo.png" || pathname === "/mist-v4_Logo.png") && req.method === "GET") {
-    return serveLogo(res, LOGO_PNG_FILE, "image/png");
+  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
+    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        return res.end();
+      }
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
+      res.end(data);
+    });
+    return;
   }
 
-  if ((pathname === "/VYTRIX_Logo.webp" || pathname === "/mist-v4_Logo.webp") && req.method === "GET") {
-    return serveLogo(res, LOGO_FILE, "image/webp");
-  }
-
-  if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
-    const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
-    if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
-    const file = path.join(NATRO_DIR, name + ".png");
-    if (!fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
-    return fs.createReadStream(file).pipe(res);
-  }
-
-  if (pathname === "/api/natro-assets" && req.method === "GET") {
-    let names = [];
-    try { names = fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort(); } catch {}
-    return sendJson(res, 200, { status: natroState.status, error: natroState.error, count: names.length, names });
-  }
-
-  if (pathname === "/api/natro-assets/sync" && req.method === "POST") {
-    syncNatroAssets();
-    return sendJson(res, 202, { status: "loading" });
+  if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
+    if (!fs.existsSync(LOGO_FILE)) return sendJson(res, 404, { error: "VYTRIX logo file not found" });
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
@@ -297,6 +190,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { apiKey: key });
   }
 
+  
   if (pathname === "/api/auth/bind" && req.method === "POST") {
     const payload = await readBody(req);
     const discordId = String(payload.discordId || "").trim();
@@ -311,19 +205,13 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, apiKey: key, discordId });
   }
 
-  if (pathname === "/api/stream" && req.method === "GET") {
-    const key = getKeyFromReq(req, fullUrl);
-    if (!key || !userStates[key]) return sendJson(res, 404, { error: "Unknown key" });
-    return openStream(req, res, key);
-  }
-
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) {
       return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
     }
     const st = userStates[key];
-    const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
+    const stale = !st.updatedAt || (Date.now() - st.updatedAt > 90000);
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
   }
 
@@ -342,7 +230,6 @@ const server = http.createServer(async (req, res) => {
       backpack: Array.isArray(data.history?.backpack)
         ? data.history.backpack.slice(-120)
         : prev.history.backpack,
-      buffs: data.history?.buffs ? { ...(prev.history?.buffs || {}), ...data.history.buffs } : (prev.history?.buffs || {}),
     };
     if (typeof data.honeyPerSec === "number" && !Array.isArray(data.history?.honeyPerSec)) {
       mergedHistory.honeyPerSec = [...mergedHistory.honeyPerSec, data.honeyPerSec].slice(-120);
@@ -363,7 +250,7 @@ const server = http.createServer(async (req, res) => {
         const slotKey = hasCoords ? `${Number(bee.x)}:${Number(bee.y)}` : `entry:${index}`;
         if (seenHiveSlots.has(slotKey)) return false;
         seenHiveSlots.add(slotKey);
-        bee.level = Math.max(1, Math.min(25, Math.floor(Number(bee.level) || 1)));
+        bee.level = Math.max(1, Math.min(24, Math.floor(Number(bee.level) || 1)));
         bee.gifted = bee.gifted === true || String(bee.gifted).toLowerCase() === "true";
         return true;
       });
@@ -378,7 +265,6 @@ const server = http.createServer(async (req, res) => {
       updatedAt: Date.now(),
     };
     scheduleSave();
-    notifyStream(key, userStates[key].updatedAt);
     return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt });
   }
 
@@ -386,6 +272,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
-  if (countNatroIcons() < 600) syncNatroAssets();
+  console.log(`soren Dashboard running on http://localhost:${PORT}`);
 });
