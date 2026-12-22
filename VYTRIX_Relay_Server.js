@@ -288,7 +288,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = fullUrl.pathname;
+  const pathname = fullUrl.pathname.length > 1 ? fullUrl.pathname.replace(/\/+$/, "") : fullUrl.pathname;
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Api-Key, X-Dashboard-Key",
+      "Access-Control-Max-Age": "86400",
+    });
+    return res.end();
+  }
 
   if (pathname === "/" || pathname === "/index.html") {
     if (fs.existsSync(DASHBOARD_FILE)) {
@@ -323,6 +332,25 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
+  if (pathname === "/mist-v4-graphs.png" && req.method === "GET") {
+    const graphFile = path.join(__dirname, "mist-v4-graphs.png");
+    if (fs.existsSync(graphFile)) {
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+      return fs.createReadStream(graphFile).pipe(res);
+    }
+  }
+  if ((pathname.startsWith("/assets/planters/") || pathname.startsWith("/assets/nectars/") || pathname.startsWith("/assets/fields/")) && req.method === "GET") {
+    const rel = pathname.replace(/^\/+/, "");
+    const safeBase = path.join(__dirname, "assets");
+    const target = path.resolve(__dirname, rel);
+    if (target.startsWith(safeBase + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
+      const ext = path.extname(target).toLowerCase();
+      const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : ext === ".svg" ? "image/svg+xml" : "application/octet-stream";
+      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+      return fs.createReadStream(target).pipe(res);
+    }
+    return sendJson(res, 404, { error: "Asset not found" });
+  }
   if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
     const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
     if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
@@ -415,7 +443,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
   }
 
-  if (pathname === "/api/sync" && req.method === "POST") {
+  if ((pathname === "/api/sync" || pathname === "/sync") && req.method === "POST") {
     const data = await readBody(req);
     const key = getKeyFromReq(req, fullUrl, data);
     if (!key || (!userStates[key] && !isValidKeyFormat(key))) {
