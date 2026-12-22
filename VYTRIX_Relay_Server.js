@@ -278,6 +278,74 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
+// ---- Bee face decals for the Hive Layout page ----
+// Each bee's flat white face comes from its wiki page gallery ("<Bee>'s face.").
+const beeFaceCache = new Map(); // lower name -> { buf, type, exp }
+const beeFacePending = new Map();
+function fetchRaw(targetUrl, maxBytes = 400000, hops = 0) {
+  return new Promise((resolve, reject) => {
+    if (hops > 4) return reject(new Error("too many redirects"));
+    const req = https.get(targetUrl, { headers: { "User-Agent": "Mozilla/5.0 (VYTRIX)" } }, (resp) => {
+      if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
+        resp.resume();
+        return fetchRaw(new URL(resp.headers.location, targetUrl).toString(), maxBytes, hops + 1).then(resolve, reject);
+      }
+      if (resp.statusCode !== 200) { resp.resume(); return reject(new Error("status " + resp.statusCode)); }
+      const chunks = [];
+      let size = 0;
+      resp.on("data", (c) => {
+        size += c.length;
+        if (size > maxBytes) { req.destroy(new Error("too large")); return; }
+        chunks.push(c);
+      });
+      resp.on("end", () => resolve({ buf: Buffer.concat(chunks), type: String(resp.headers["content-type"] || "image/png").split(";")[0] }));
+    });
+    req.on("error", reject);
+    req.setTimeout(9000, () => req.destroy(new Error("timeout")));
+  });
+}
+function pickBeeFace(html) {
+  const items = String(html || "").split("wikia-gallery-item").slice(1);
+  let best = null;
+  for (const it of items) {
+    const cap = ((it.match(/class="lightbox-caption"[^>]*>([\s\S]*?)<\//) || [])[1] || "").replace(/<[^>]+>/g, "").trim();
+    const img = (it.match(/src="(https:\/\/static\.wikia\.nocookie\.net\/[^"]+)"/) || [])[1] || "";
+    if (!img || !/face/i.test(cap)) continue;
+    if (/old|unused|beta|concept|jelly|egg|token|sticker|decal|icon/i.test(cap)) continue;
+    const score = /bee'?s face/i.test(cap) ? 3 : /gifted/i.test(cap) ? 1 : 2;
+    if (!best || score > best.score) best = { img: img.replace(/&amp;/g, "&"), score };
+  }
+  return best ? best.img : null;
+}
+async function resolveBeeFace(rawName) {
+  const name = String(rawName || "").trim();
+  if (!/^[A-Za-z0-9 .'-]{2,40}$/.test(name)) return null;
+  const lname = name.toLowerCase();
+  const now = Date.now();
+  const hit = beeFaceCache.get(lname);
+  if (hit && hit.exp > now) return hit.buf || null;
+  if (beeFacePending.has(lname)) return beeFacePending.get(lname);
+  const p = (async () => {
+    try {
+      const title = /bee$/i.test(name) ? name : name + " Bee";
+      const page = title.replace(/\s+/g, "_");
+      const apiUrl = `https://bee-swarm-simulator.fandom.com/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json&origin=*&redirects=1`;
+      const json = await fetchJson(apiUrl);
+      const html = json && json.parse && json.parse.text && json.parse.text["*"];
+      const imgUrl = html ? pickBeeFace(html) : null;
+      if (!imgUrl) { beeFaceCache.set(lname, { buf: null, exp: now + 10 * 60 * 1000 }); return null; }
+      const img = await fetchRaw(imgUrl, 500000);
+      beeFaceCache.set(lname, { buf: img.buf, type: img.type, exp: now + 7 * 24 * 3600 * 1000 });
+      return img.buf;
+    } catch {
+      beeFaceCache.set(lname, { buf: null, exp: now + 5 * 60 * 1000 });
+      return null;
+    } finally { beeFacePending.delete(lname); }
+  })();
+  beeFacePending.set(lname, p);
+  return p;
+}
+
 // ---- Live push (Server-Sent Events) ----
 // The script posts to /api/sync; each sync is pushed to any open dashboard tab
 // for that key immediately, so the page refreshes without waiting for a poll.
@@ -428,6 +496,19 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/health" && req.method === "GET") {
     return sendJson(res, 200, { ok: true, dashboardUrl: DASHBOARD_URL, dashboardPath: DASHBOARD_FILE, dashboardFound: fs.existsSync(DASHBOARD_FILE), natroIcons: countNatroIcons(), renderer: report && report.graphs ? "report" : "statcard" });
+  }
+
+  if (pathname === "/api/bee-face" && req.method === "GET") {
+    const rawName = fullUrl.searchParams.get("name") || "";
+    const buf = await resolveBeeFace(rawName);
+    if (!buf) return sendJson(res, 404, { error: "No face found" });
+    const entry = beeFaceCache.get(rawName.trim().toLowerCase());
+    res.writeHead(200, {
+      "Content-Type": (entry && entry.type) || "image/png",
+      "Cache-Control": "public, max-age=86400",
+      "Access-Control-Allow-Origin": "*",
+    });
+    return res.end(buf);
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {

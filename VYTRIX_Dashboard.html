@@ -219,7 +219,8 @@
   .hex { position:relative; width:64px; height:56px; display:flex; align-items:center; justify-content:center; clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); background:#e0b41c; cursor:pointer; transition:transform .12s ease; flex:0 0 auto; }
   .hex:hover { transform:scale(1.08); z-index:2; }
   .hex .hex-in { position:absolute; inset:3px; clip-path:inherit; display:flex; align-items:center; justify-content:center; background: var(--hexc, #7ea6ff); }
-  .hex .hex-in img { width:40px; height:40px; object-fit:contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .hex .hex-in img { width:36px; height:36px; object-fit:contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .hex .hex-in img.bee-face-img { filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   .hex.gifted { background: linear-gradient(135deg,#ffe066,#c98a0a); }
   .hex.gifted .hex-in { box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
   .hex-lv { position:absolute; left:8px; bottom:4px; z-index:3; font-size:11px; font-weight:900; color:#241a02; background:rgba(255,255,255,.62); border-radius:6px; padding:0 4px; line-height:14px; pointer-events:none; }
@@ -229,6 +230,7 @@
   .comp-row { display:flex; align-items:center; gap:10px; padding:9px 12px; background:#1c1910; border:1px solid #2b2617; border-radius:12px; }
   .comp-ico { width:36px; height:36px; border-radius:50%; background:#0b0b08; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 36px; }
   .comp-ico img { width:30px; height:30px; object-fit:contain; }
+  .comp-ico img.bee-face-img { width:24px; height:24px; filter: brightness(0) invert(1); }
   .comp-name { flex:1; font-weight:800; font-size:14px; color:#f4efe2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .comp-count { font-family: ui-monospace, Menlo, monospace; font-size:12px; font-weight:800; color:#f6c945; background:#26200f; border:1px solid #3d3216; border-radius:7px; padding:2px 7px; }
   .comp-count.gift { color:#ffe89a; }
@@ -1415,8 +1417,45 @@ function renderNectars(nectars) {
   });
 }
 
-const HIVE_TILE_COLORS = ["#7ea6ff", "#8f7bff", "#6fd6ff", "#ffd34d", "#9be37a", "#ffb066", "#f2f2f2", "#7de3c3", "#c79bff", "#ff9ecb", "#5ec8ff", "#ffe27a"];
-function hiveBeeColor(name) { let h = 0; const s = String(name || "bee"); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return HIVE_TILE_COLORS[h % HIVE_TILE_COLORS.length]; }
+const HIVE_TILE_COLORS = ["#2b3cff", "#00b7d6", "#7a4bff", "#e0a21c", "#2f9e4f", "#c0392b", "#2d3142", "#b84bd6", "#1f7ae0", "#d94f8a", "#5bbf4a", "#e07a1f"];
+const HIVE_BEE_COLORS = {
+  "Basic Bee": "#2b3cff", "Bomber Bee": "#2f5bd9", "Demo Bee": "#d94b2b", "Exhausted Bee": "#7b8496",
+  "Fire Bee": "#ff5a1f", "Brave Bee": "#b4743a", "Bumble Bee": "#e0b21f", "Cool Bee": "#3fa9e0",
+  "Rascal Bee": "#d94f8a", "Honey Bee": "#e8a71e", "Bubble Bee": "#59c2ff", "Baby Bee": "#ff8ab5",
+  "Rage Bee": "#c8342f", "Looker Bee": "#ff7ab0", "Commander Bee": "#4a7bd9", "Beekeeper Bee": "#c0392b",
+  "Rad Bee": "#7ee23d", "Stubborn Bee": "#b06a2f", "Tadpole Bee": "#19b7e8", "Buoyant Bee": "#19c7d6",
+  "Diamond Bee": "#7a55ff", "Music Bee": "#2a3a5c", "Bear Bee": "#c58a2e", "Festive Bee": "#3fb45b",
+  "Gummy Bee": "#a34fe0", "Tabby Bee": "#b46bff", "Ninja Bee": "#2d3142", "Photon Bee": "#ffe14d",
+  "Vector Bee": "#2e7d32", "Fuzzy Bee": "#c98a3a", "Cobalt Bee": "#2f5bd9", "Crimson Bee": "#c92f3a",
+  "Windy Bee": "#8fd6ff", "Spicy Bee": "#e23b2e", "Precise Bee": "#7b6cff", "Digital Bee": "#3ea7ff",
+  "Puppy Bee": "#e0a35c", "Lion Bee": "#e6b422", "Tiger Bee": "#e07a1f", "Frog Bee": "#5bbf4a",
+  "Leopard Bee": "#e0b040", "Spirit Bee": "#9b7bff", "Vicious Bee": "#6d4c9e", "Coyote Bee": "#c98a3a",
+  "Gummy Bee": "#a34fe0"
+};
+function hiveBeeColor(name) {
+  const key = String(name || "");
+  if (HIVE_BEE_COLORS[key]) return HIVE_BEE_COLORS[key];
+  const fixed = Object.keys(HIVE_BEE_COLORS).find(k => k.toLowerCase() === key.toLowerCase());
+  if (fixed) return HIVE_BEE_COLORS[fixed];
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return HIVE_TILE_COLORS[h % HIVE_TILE_COLORS.length];
+}
+// Flat bee face image: colored hex tile + white face, like the game's hive slot.
+function attachFace(imgEl, beeName, opts = {}) {
+  if (location.protocol === "file:") {
+    attachImg(imgEl, { ...opts, name: beeName, kind: "bee" });
+    return;
+  }
+  imgEl.classList.add("bee-face-img");
+  imgEl.onload = () => { imgEl.style.display = ""; };
+  imgEl.onerror = () => {
+    imgEl.onerror = null;
+    imgEl.classList.remove("bee-face-img");
+    attachImg(imgEl, { ...opts, name: beeName, kind: "bee" });
+  };
+  imgEl.src = `/api/bee-face?name=${encodeURIComponent(beeName)}`;
+}
 function shareHive() {
   const url = location.origin + location.pathname + "#hive";
   const b = document.getElementById("hiveShareBtn");
@@ -1465,7 +1504,7 @@ function renderHive(hive) {
       const d = document.createElement("div"); d.className = "hex" + (gifted ? " gifted" : "");
       d.style.setProperty("--hexc", hiveBeeColor(wikiName));
       d.innerHTML = `<div class="hex-in"><img alt=""></div><span class="hex-lv">${level}</span>`;
-      attachImg(d.querySelector("img"), { name: wikiName, kind: "bee", assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+      attachFace(d.querySelector("img"), wikiName, { assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
       bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
       col.appendChild(d);
     });
@@ -1490,7 +1529,7 @@ function renderHive(hive) {
       const row = document.createElement("div"); row.className = "comp-row";
       row.innerHTML = `<div class="comp-ico"><img alt=""></div><div class="comp-name"></div><span class="comp-count">x${rec.total}</span>` + (rec.gifted > 0 ? `<span class="comp-count gift">x${rec.gifted}</span>` : "");
       row.querySelector(".comp-name").textContent = wikiName;
-      attachImg(row.querySelector("img"), { name: wikiName, kind: "bee", assetId: rec.sample.assetId || rec.sample.iconId, url: rec.sample.iconUrl || rec.sample.image });
+      attachFace(row.querySelector("img"), wikiName, { assetId: rec.sample.assetId || rec.sample.iconId, url: rec.sample.iconUrl || rec.sample.image });
       bindTip(row, wikiName, [`Count: ${rec.total}`, `Gifted: ${rec.gifted}`, `Level ${lvMin === lvMax ? lvMin : lvMin + "–" + lvMax}`]);
       comp.appendChild(row);
     });
