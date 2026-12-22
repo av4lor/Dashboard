@@ -7,7 +7,26 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
-const DATA_FILE = path.join(__dirname, "relay_data.json");
+const DATA_FILE = process.env.RELAY_DATA_FILE || path.join(__dirname, "relay_data.json");
+const lastSyncAt = new Map();
+const natroGraphs = new Map(); // key -> { png: Buffer, at: number } (latest Natro StatMonitor report image)
+const MAX_GRAPH_BYTES = 4 * 1024 * 1024;
+
+function readRawBody(req, limit) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on("data", (chunk) => {
+      if (tooLarge) return;
+      size += chunk.length;
+      if (size > limit) { tooLarge = true; chunks.length = 0; return; }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(tooLarge ? TOO_LARGE : Buffer.concat(chunks)));
+    req.on("error", () => resolve(Buffer.alloc(0)));
+  });
+}
 const report = require("./report");
 const REPORT_SECRET = crypto.randomBytes(16);
 const reportId = (key) => crypto.createHmac("sha256", REPORT_SECRET).update(key).digest("hex").slice(0, 24);
@@ -61,7 +80,11 @@ function scheduleSave() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    try { fs.writeFileSync(DATA_FILE, JSON.stringify(userStates)); } catch {}
+    try {
+      const tmp = DATA_FILE + ".tmp";
+      fs.writeFileSync(tmp, JSON.stringify(userStates));
+      fs.renameSync(tmp, DATA_FILE);
+    } catch (e) { console.log("save failed: " + e.message); }
   }, 1500);
 }
 
@@ -116,17 +139,26 @@ function sendJson(res, code, data) {
   res.end(JSON.stringify(data));
 }
 
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const TOO_LARGE = Symbol("too-large");
 function readBody(req) {
   return new Promise((resolve) => {
-    let body = "";
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
     req.on("data", (chunk) => {
-      body += chunk;
-      if (body.length > 5e6) req.destroy();
+      if (tooLarge) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) { tooLarge = true; chunks.length = 0; return; }
+      chunks.push(chunk);
     });
     req.on("end", () => {
-      try { resolve(JSON.parse(body || "{}")); }
+      if (tooLarge) return resolve(TOO_LARGE);
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); }
       catch { resolve({}); }
     });
+    req.on("error", () => resolve({}));
   });
 }
 
@@ -258,7 +290,12 @@ const server = http.createServer(async (req, res) => {
 
   
   if (pathname === "/api/auth/bind" && req.method === "POST") {
+    const bindSecret = process.env.BIND_SECRET || "";
+    if (bindSecret && req.headers["x-bind-secret"] !== bindSecret) {
+      return sendJson(res, 403, { error: "Bind secret required" });
+    }
     const payload = await readBody(req);
+    if (payload === TOO_LARGE) return sendJson(res, 413, { error: "Payload too large" });
     const discordId = String(payload.discordId || "").trim();
     if (!discordId) return sendJson(res, 400, { error: "Missing discordId" });
     userStates.__authBindings = userStates.__authBindings || {};
@@ -290,6 +327,30 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === "/api/natro-graph" && req.method === "POST") {
+    const key = (fullUrl.searchParams.get("key") || "").trim();
+    if (!isValidKeyFormat(key) || !userStates[key]) {
+      await readRawBody(req, 0);
+      return sendJson(res, 401, { error: "Invalid dashboard key" });
+    }
+    const png = await readRawBody(req, MAX_GRAPH_BYTES);
+    if (png === TOO_LARGE) return sendJson(res, 413, { error: "Graph image too large" });
+    if (png.length < 8 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) {
+      return sendJson(res, 400, { error: "Body must be a PNG image" });
+    }
+    natroGraphs.set(key, { png, at: Date.now() });
+    return sendJson(res, 200, { ok: true, bytes: png.length });
+  }
+
+  if (pathname === "/api/natro-graph" && req.method === "GET") {
+    const key = (fullUrl.searchParams.get("key") || "").trim();
+    if (!isValidKeyFormat(key) || !userStates[key]) return sendJson(res, 401, { error: "Invalid dashboard key" });
+    const entry = natroGraphs.get(key);
+    if (!entry) return sendJson(res, 404, { error: "No Natro graph yet" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
+    return res.end(entry.png);
+  }
+
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) {
@@ -303,11 +364,16 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/api/sync" && req.method === "POST") {
     const data = await readBody(req);
+    if (data === TOO_LARGE) return sendJson(res, 413, { error: "Payload too large" });
     const key = getKeyFromReq(req, fullUrl, data);
-    if (!key || (!userStates[key] && !isValidKeyFormat(key))) {
+    if (!key || !isValidKeyFormat(key) || !userStates[key]) {
       return sendJson(res, 401, { error: "Invalid dashboard key" });
     }
-    if (!userStates[key]) userStates[key] = blankState();
+    const nowMs = Date.now();
+    if (lastSyncAt.get(key) && nowMs - lastSyncAt.get(key) < 1000) {
+      return sendJson(res, 429, { error: "Too many syncs" });
+    }
+    lastSyncAt.set(key, nowMs);
     const prev = userStates[key];
     const mergedHistory = {
       honeyPerSec: Array.isArray(data.history?.honeyPerSec)

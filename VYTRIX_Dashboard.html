@@ -555,8 +555,34 @@ table { max-width: 100%; }
   .hive-cols .hex-inner img { width:70%; height:auto; }
   .hive-col.odd { margin-top:calc(50% * 0.5); }
 }
+#boot{background:rgba(3,3,6,0);backdrop-filter:blur(0px);transition:background .5s,backdrop-filter .5s,opacity .6s}
+#boot.dim{background:rgba(3,3,6,.6);backdrop-filter:blur(2px)}
+#boot .bootrow{display:flex;align-items:center;gap:0;position:relative}
+#boot #bootStar{width:0;opacity:0;overflow:hidden;display:inline-block;transition:width .5s cubic-bezier(.2,.9,.3,1.2),opacity .4s}
+#boot.star #bootStar{width:44px;opacity:1}
+#boot .bootname{display:inline-block;font-size:40px;font-weight:700;letter-spacing:.02em;color:#f4f4f6;max-width:0;overflow:hidden;white-space:nowrap;margin-left:0;transition:max-width .7s cubic-bezier(.2,.8,.2,1),margin-left .5s}
+#boot.name .bootname{max-width:260px;margin-left:12px}
+#boot .bb{width:0;height:2px;background:transparent;border-radius:0;overflow:visible;transition:width .4s}
+#boot.name .bb{width:300px;background:rgba(255,255,255,.12)}
+#boot .bb i{display:block;height:2px;width:0;background:#f4f4f6;box-shadow:0 0 10px rgba(255,255,255,.7);transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+#boot.bar .bb i{width:100%}
+#boot small{opacity:0;transition:opacity .4s;letter-spacing:.12em;color:#c9c9d0;font-size:12px;text-transform:uppercase;margin-top:8px}
+#boot.ready small{opacity:1}
+#boot .bootring{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
+#boot.ringfx .bootring{animation:bootring .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes bootring{0%{transform:scale(1);opacity:.9}100%{transform:scale(14);opacity:0}}
 </style>
 <link rel="icon" href="">
+<style>
+html, body { height: auto !important; min-height: 100% !important; overflow-y: auto !important; }
+body { position: static !important; display: block !important; min-height: 100dvh !important; overscroll-behavior: auto !important; }
+main { height: auto !important; overflow: visible !important; }
+.page.active:not([hidden]) { height: auto !important; max-height: none !important; overflow: visible !important; }
+.tov { overflow-y: auto; align-items: flex-start !important; }
+.tmodal { margin: auto; }
+@media (max-width: 720px), (max-height: 520px) { .hdr { position: static !important; } }
+@media (max-width: 480px) { .tmh h2 { font-size: 28px; } .tov { padding: 10px; } .tmodal { padding: 16px; } }
+</style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
@@ -591,7 +617,7 @@ table { max-width: 100%; }
 
 <div class="tov" id="tov"><div class="tmodal"><div class="tmh"><h2>Theme</h2><button class="tx" onclick="closeTheme()" aria-label="Close">&times;</button></div><div class="tgrid" id="tgrid"></div>
 <div class="bgrow"><span>Background</span><span id="bgChips" style="display:contents"></span></div></div></div>
-<div id="boot"><div class="bt"><span id="bootStar"></span>mist-v4</div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small></div>
+<div id="boot"><div class="bootrow"><span id="bootStar"></span><span class="bootname">mist-v4</span></div><div class="bb"><i id="bootBar"></i></div><small id="bootTxt">Loading</small><span class="bootring"></span></div>
 <main>
   <div class="topbar">
     <div class="pagehead">
@@ -646,7 +672,7 @@ table { max-width: 100%; }
         <div class="hero">
           <div><div class="k">Session honey</div><div class="v" id="sessHoney">&mdash;</div></div>
           <div><div class="k">Honey per hour</div><div class="v" id="honeyHr">&mdash;</div></div>
-          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
+          <svg class="star" viewBox="0 0 240 190"><defs><linearGradient id="bs1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#cfcfd6"/><stop offset="1" stop-color="#6f6f78"/></linearGradient><linearGradient id="bs2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8b94"/><stop offset="1" stop-color="#2c2c31"/></linearGradient><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g fill="none" stroke="url(#sw)" stroke-width=".8"><path d="M0 150 C70 168 130 150 240 40"/><path d="M0 156 C80 176 140 152 240 52"/><path d="M0 162 C90 182 150 156 240 64"/><path d="M10 168 C100 184 160 160 240 76"/></g><g transform="translate(120 96)"><path fill="url(#bs2)" transform="translate(6 8)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"><animateTransform attributeName="transform" type="translate" values="6 8;-6 8;-8 -5;0 -10;8 -5;6 8" dur="6s" repeatCount="indefinite"/></path><path fill="url(#bs1)" d="M0-70l16 46 48-2-38 30 14 46-40-27-40 27 14-46-38-30 48 2z"/></g></svg>
         </div>
         <div class="row2"><span>Uptime</span><b id="kpiUptime">&mdash;</b></div>
         <div class="row2"><span>Current honey</span><b id="kpiHoney">&mdash;</b></div>
@@ -703,9 +729,9 @@ table { max-width: 100%; }
 
   <section class="page" id="page-graphs">
     <div class="card">
-      <h3>Graphs <span>Natro layout · live history</span></h3>
-      <canvas id="natroCard" style="width:100%;display:block;border-radius:14px"></canvas>
-      <div style="margin-top:10px"><button class="btn-o" onclick="saveNatroCard()">Save graphs as PNG</button></div>
+      <h3>Natro graphs <span>StatMonitor report · latest</span></h3>
+      <img id="natroGraphImg" alt="Natro StatMonitor graphs" style="width:100%;display:block;border-radius:14px" onerror="document.getElementById('natroGraphMsg').style.display='block'" onload="document.getElementById('natroGraphMsg').style.display='none'">
+      <div id="natroGraphMsg" class="lbl" style="display:none;margin-top:10px">No Natro graph yet. It appears after Natro sends its next hourly report.</div>
     </div>
     <div class="card">
       <h3>Nectars</h3>
@@ -810,7 +836,7 @@ table { max-width: 100%; }
 </main>
 
 <script>
-const LOGO_URI="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTM3LjM4IDEuNDcgTDQwLjY4IDIxLjY2IEw2MS4xMyAyMS40MCBMNDUuMjkgMzQuMzQgTDUyLjM4IDQ2LjI3IEwxMS42MiAxNy43MyBMOC4yNSAxMi4wNyBMMjcuMzggMTkuMzEgWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik01Mi4zOCA0Ni4yNyBMNTUuNzUgNTEuOTMgTDM2LjYyIDQ0LjY5IEwyNi42MiA2Mi41MyBMMjMuMzIgNDIuMzQgTDIuODcgNDIuNjAgTDE4LjcxIDI5LjY2IEwxMS42MiAxNy43MyBaIiBmaWxsPSIjZGRlNWYxIi8+PC9zdmc+";
+const LOGO_URI="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTM3LjM4IDEuNDcgTDQwLjY4IDIxLjY2IEw2MS4xMyAyMS40MCBMNDUuMjkgMzQuMzQgTDUyLjM4IDQ2LjI3IEwxMS42MiAxNy43MyBMOC4yNSAxMi4wNyBMMjcuMzggMTkuMzEgWiIgZmlsbD0iI2ZmZmZmZiIvPjxwYXRoIGQ9Ik01Mi4zOCA0Ni4yNyBMNTUuNzUgNTEuOTMgTDM2LjYyIDQ0LjY5IEwyNi42MiA2Mi41MyBMMjMuMzIgNDIuMzQgTDIuODcgNDIuNjAgTDE4LjcxIDI5LjY2IEwxMS42MiAxNy43MyBaIiBmaWxsPSIjZGRlNWYxIi8+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJzIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIzMiIgeDI9IjY0IiB5Mj0iMzIiPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9IjAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iLjUiLz48YW5pbWF0ZVRyYW5zZm9ybSBhdHRyaWJ1dGVOYW1lPSJncmFkaWVudFRyYW5zZm9ybSIgdHlwZT0icm90YXRlIiBmcm9tPSIwIDMyIDMyIiB0bz0iMzYwIDMyIDMyIiBkdXI9IjRzIiByZXBlYXRDb3VudD0iaW5kZWZpbml0ZSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik0zNy4zOCAxLjQ3IEw0MC42OCAyMS42NiBMNjEuMTMgMjEuNDAgTDQ1LjI5IDM0LjM0IEw1Mi4zOCA0Ni4yNyBMMTEuNjIgMTcuNzMgTDguMjUgMTIuMDcgTDI3LjM4IDE5LjMxIFoiIGZpbGw9InVybCgjcykiLz48cGF0aCBkPSJNNTIuMzggNDYuMjcgTDU1Ljc1IDUxLjkzIEwzNi42MiA0NC42OSBMMjYuNjIgNjIuNTMgTDIzLjMyIDQyLjM0IEwyLjg3IDQyLjYwIEwxOC43MSAyOS42NiBMMTEuNjIgMTcuNzMgWiIgZmlsbD0idXJsKCNzKSIvPjwvc3ZnPg==";
 document.querySelector('link[rel="icon"]').href=LOGO_URI;
 const VYTRIX_THEMES = [
   { name:"Sable", am:"#6c72ff", am2:"#4f55e8", vi:"#8b5cf6", bg0:"#0c0c1b", c1:"#14142b", c2:"#1b1b38", c3:"#232347", bd:"#323363", pn:"#101024", ln:"#6c72ff", tx:"#f0f2ff", mu:"#8c8eb2", rd:"#ff5d6c", gn:"#5ce6a0" },
@@ -846,7 +872,6 @@ function applyThemeObj(th) {
   document.querySelectorAll(".sw").forEach(el => {
     el.classList.toggle("active", el.dataset.name === activeTheme.name);
   });
-  drawCharts();
 }
 
 function initThemeSwatches() {
@@ -1191,7 +1216,7 @@ function go(id, btn) {
   document.getElementById("pageTitle").textContent = names[id] || id;
   document.getElementById("pmList").classList.remove("open");
   document.querySelectorAll(".pm-list .nav-btn").forEach(b => b.classList.toggle("active", b.getAttribute("onclick").includes("'" + id + "'")));
-  if (id === "graphs") drawCharts();
+  if (id === "graphs") refreshNatroGraph();
 }
 function toggleMenu(e) { e && e.stopPropagation(); document.getElementById("pmList").classList.toggle("open"); }
 document.addEventListener("click", () => document.getElementById("pmList").classList.remove("open"));
@@ -1257,7 +1282,6 @@ function renderState(s) {
   renderNectars(s?.nectars || {});
   renderHive(s?.hive || []);
   renderOverview(s, hasData);
-  drawCharts();
 
   if (s?.inventory && typeof s.inventory === "object") {
     Object.entries(s.inventory).forEach(([k, v]) => { if (typeof v === "number") ownedState[k] = v; });
@@ -1469,61 +1493,6 @@ function drawArea(id, vals, c1, c2, fillAlpha) {
   ctx.fillStyle = g; ctx.fill();
 }
 // Natro Macro stat card (submacros/StatMonitor.ahk), drawn in Natro's own units: 4320 wide.
-const NATRO_CARD = { bg: "#121212", panel: "#201e20", panelEdge: "#282628", graphBg: "rgba(20,20,20,0.5)", grid: "rgba(192,192,240,0.25)" };
-function natroRect(g, b, r, fill, stroke, lw) {
-  g.beginPath(); g.moveTo(b.x + r, b.y);
-  g.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, r); g.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, r);
-  g.arcTo(b.x, b.y + b.h, b.x, b.y, r); g.arcTo(b.x, b.y, b.x + b.w, b.y, r); g.closePath();
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.stroke(); }
-}
-function natroPlot(g, b, vals, max, color, fmtFn) {
-  g.fillStyle = NATRO_CARD.graphBg; g.fillRect(b.x - 60, b.y, b.w + 120, b.h);
-  g.strokeStyle = NATRO_CARD.grid; g.lineWidth = 4;
-  for (let i = 0; i <= 10; i++) { const gx = b.x + b.w * i / 10; g.beginPath(); g.moveTo(gx, b.y); g.lineTo(gx, b.y + b.h); g.stroke(); }
-  for (let i = 0; i <= 4; i++) { const gy = b.y + b.h * i / 4; g.beginPath(); g.moveTo(b.x - 60, gy); g.lineTo(b.x + b.w + 60, gy); g.stroke(); }
-  g.fillStyle = "#c8c8d8"; g.font = "600 34px ui-monospace, Menlo, monospace"; g.textAlign = "right"; g.textBaseline = "middle";
-  for (let i = 0; i <= 4; i++) g.fillText(fmtFn(max * (1 - i / 4)), b.x - 80, b.y + b.h * i / 4);
-  if (vals.length < 2) { g.textAlign = "center"; g.fillText("Waiting for live history…", b.x + b.w / 2, b.y + b.h / 2); return; }
-  const pts = vals.map((v, i) => [b.x + b.w * i / (vals.length - 1), b.y + b.h - Math.min(1, Math.max(0, v / max)) * b.h]);
-  const grad = g.createLinearGradient(0, b.y, 0, b.y + b.h); grad.addColorStop(0, color + "88"); grad.addColorStop(1, color + "00");
-  g.beginPath(); g.moveTo(pts[0][0], b.y + b.h); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(pts[pts.length - 1][0], b.y + b.h); g.closePath();
-  g.fillStyle = grad; g.fill();
-  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = color; g.lineWidth = 10; g.lineJoin = "round"; g.stroke();
-  const last = pts[pts.length - 1]; g.beginPath(); g.arc(last[0], last[1], 22, 0, Math.PI * 2); g.fillStyle = color; g.fill();
-}
-function natroCardRender(canvas, hist) {
-  if (!canvas) return;
-  const dpr = window.devicePixelRatio || 1;
-  const cssW = Math.max(320, canvas.clientWidth || 900), S = cssW / 4320, cssH = Math.round(2118 * S);
-  canvas.style.height = cssH + "px";
-  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
-  const g = canvas.getContext("2d");
-  g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
-  g.fillStyle = NATRO_CARD.bg; g.fillRect(0, 0, 4320, 2118);
-  const honey = (hist.honeyPerSec || []).filter(Number.isFinite);
-  const bag = (hist.backpack || []).filter(Number.isFinite);
-  const title = (text, y) => { g.fillStyle = "#ffffff"; g.font = "700 64px Inter, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(text, 2160, y); };
-  const readout = (text, y, color) => { g.fillStyle = color; g.font = "800 64px Inter, system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "top"; g.fillText(text, 4140, y); };
-  // HONEY/SEC
-  natroRect(g, { x: 120, y: 120, w: 4080, h: 1080 }, 20, NATRO_CARD.panel, NATRO_CARD.panelEdge, 10);
-  title("HONEY/SEC", 136);
-  readout(honey.length ? fmt(honey[honey.length - 1]) + "/s" : "—", 136, activeTheme.am);
-  natroPlot(g, { x: 440, y: 250, w: 3600, h: 800 }, honey, Math.max(1, ...honey) * 1.1, activeTheme.am, v => fmt(v));
-  // BACKPACK
-  natroRect(g, { x: 120, y: 1320, w: 4080, h: 678 }, 20, NATRO_CARD.panel, NATRO_CARD.panelEdge, 10);
-  title("BACKPACK", 1336);
-  readout(bag.length ? Math.round(bag[bag.length - 1]) + "%" : "—", 1336, activeTheme.gn);
-  natroPlot(g, { x: 440, y: 1450, w: 3600, h: 400 }, bag, 100, activeTheme.gn, v => Math.round(v) + "%");
-}
-function saveNatroCard() {
-  const c = document.getElementById("natroCard"); if (!c) return;
-  const a = document.createElement("a"); a.download = "mist-v4-graphs.png"; a.href = c.toDataURL("image/png"); a.click();
-}
-function drawCharts() {
-  const h = currentState?.history || {};
-  natroCardRender(document.getElementById("natroCard"), h);
-}
 function populateBondBees(hive) {
   window.bondHive = (Array.isArray(hive) ? hive : []).map(b => ({ n: hbBee(b) || "Bee", l: hbLevel(b) }));
   syncBondTargets();
@@ -1618,13 +1587,27 @@ function calcTickets() {
   let total = 0; for (let i = purchased+1; i <= purchased+amt; i++) total += ticketPrice(i);
   document.getElementById("tkOut").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="kpi-lbl">Total Cost (${amt.toLocaleString()})</div><div class="mono" style="font-size:20px;font-weight:900;color:var(--am)">${fmt(total)}</div></div><div><div class="kpi-lbl">Est. Already Bought</div><div class="mono" style="font-size:18px;font-weight:800">${purchased.toLocaleString()}</div></div><div><div class="kpi-lbl">Last Ticket Price</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(ticketPrice(purchased+amt))}</div></div><div><div class="kpi-lbl">Avg / Ticket</div><div class="mono" style="font-size:18px;font-weight:800">${fmt(total/amt)}</div></div></div>`;
 }
+function refreshNatroGraph() {
+  const key = getApiKey();
+  if (!key || location.protocol === "file:") return;
+  document.getElementById("natroGraphImg").src = `/api/natro-graph?key=${encodeURIComponent(key)}&t=${Date.now()}`;
+}
+setInterval(() => {
+  const page = document.getElementById("page-graphs");
+  if (page && page.classList.contains("active")) refreshNatroGraph();
+}, 30000);
+let lastStateText = null;
 async function fetchLiveState() {
   const key = getApiKey();
   if (!key || location.protocol === "file:") { renderState(null); return; }
+  if (document.hidden) return;
   try {
     const res = await fetch(`/api/state?key=${encodeURIComponent(key)}`);
     if (!res.ok) return;
-    renderState(await res.json());
+    const text = await res.text();
+    if (text === lastStateText) return;
+    lastStateText = text;
+    renderState(JSON.parse(text));
   } catch {}
 }
 async function generateDashboardKey() {
@@ -1661,14 +1644,14 @@ function copyKey() {
 
 initThemeSwatches();
 document.getElementById("apiKeyInput").value = getApiKey();
-initRecipes(); calcBond(); calcTickets(); drawCharts();
-
+initRecipes(); calcBond(); calcTickets();
 /* ===== VYTRIX theme popup, overview, boot ===== */
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const STAR_LIT_D="M37.38 1.47 L40.68 21.66 L61.13 21.40 L45.29 34.34 L52.38 46.27 L11.62 17.73 L8.25 12.07 L27.38 19.31 Z";const STAR_SHADE_D="M52.38 46.27 L55.75 51.93 L36.62 44.69 L26.62 62.53 L23.32 42.34 L2.87 42.60 L18.71 29.66 L11.62 17.73 Z";
 let starUid=0;
-function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/></svg>`}
+function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/>${starShade()}</svg>`}
+let starShadeId=0;function starShade(){const id="sh"+(++starShadeId);return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="64" y2="32"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite"/></linearGradient></defs><path d="${STAR_LIT_D}" fill="url(#${id})"/><path d="${STAR_SHADE_D}" fill="url(#${id})"/>`}
 function ribbons(w,h,n){let s=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g class="rib" fill="none" stroke="url(#rbg)" stroke-width=".8">`;
 for(let k=0;k<n;k++){const o=k*2.6;s+=`<path opacity="${(.9-k/n*.6).toFixed(2)}" d="M-10 ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`}return s+"</g>"}
 const POP_THEMES=[["Honey","#2a1d05,#6b4a12","#ffc23d","#0a0710"],["Purple","#2a1048,#5b2d8f","#c084fc","#0b0614"],["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
@@ -1708,8 +1691,15 @@ function renderOverview(s,hasData){const $=id=>document.getElementById(id),on=!!
  drawArea("ovChart",s?.history?.honeyPerSec||[],activeTheme.am,activeTheme.am2,"66")}
 /* init */
 (function(){const th=lsGet("vytrix_theme");applyThemeObj(VYTRIX_THEMES.find(x=>x.name===(th||"Dark"))||VYTRIX_THEMES.find(x=>x.name==="Dark"));const bg=lsGet("vytrix_bg");if(bg)setBgMode(bg);
- refreshStars();document.getElementById("bootStar").innerHTML=star3d(56);(()=>{const el=document.getElementById("logoStar");if(el){const s=document.createElement("span");s.id="logoStar";s.className="logo-img";s.innerHTML=star3d(30);el.replaceWith(s)}})();const bar=document.getElementById("bootBar"),b=document.getElementById("boot");
- requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="100%"));setTimeout(()=>document.getElementById("bootTxt").textContent="Ready",1400);setTimeout(()=>b.classList.add("out"),1900);setTimeout(()=>b.remove(),2700)})();
+ refreshStars();document.getElementById("bootStar").innerHTML=star3d(56);(()=>{const el=document.getElementById("logoStar");if(el){const s=document.createElement("span");s.id="logoStar";s.className="logo-img";s.innerHTML=star3d(30);el.replaceWith(s)}})();const bar=document.getElementById("bootBar"),b=document.getElementById("boot"),T=(f,ms)=>setTimeout(f,ms);
+ T(()=>b.classList.add("dim"),0);
+ T(()=>b.classList.add("star"),350);
+ T(()=>b.classList.add("name"),950);
+ T(()=>b.classList.add("bar"),1250);
+ T(()=>{b.classList.add("ready");document.getElementById("bootTxt").textContent="Ready"},2500);
+ T(()=>b.classList.add("ringfx"),2950);
+ T(()=>b.classList.add("out"),3300);
+ T(()=>b.remove(),3950);})();
 
 
 /* demo mode: open VYTRIX_Dashboard.html#demo to preview without the script running */
@@ -1720,7 +1710,7 @@ if(location.hash==="#demo"){fetchLiveState=async function(){};
  tick();setInterval(tick,2000)}
 
 fetchLiveState();
-setInterval(fetchLiveState, 5000);
+setInterval(fetchLiveState, 3000);
 (function connectLiveStream(){
   const key = getApiKey();
   if (!key || location.protocol === "file:" || !window.EventSource) return;
