@@ -497,6 +497,14 @@ main {
 .pm-list{z-index:100!important;background:var(--pn)!important;opacity:1!important;isolation:isolate}
 .pm-list .nav-btn{background-color:transparent}
 .pm-list .nav-btn.active,.pm-list .nav-btn:hover{background-color:var(--c2)}
+/* tab pages scroll inside the main area, so nothing below the fold is cut off */
+main{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;flex:1 1 auto!important;min-height:0!important;-webkit-overflow-scrolling:touch}
+.page.active{max-height:none!important;overflow:visible!important;padding-bottom:48px!important}
+/* boot: translucent theme glow with an expanding ring, as in the reference video */
+#boot{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--am) 38%,transparent) 0%,color-mix(in srgb,var(--bg0) 62%,transparent) 62%,color-mix(in srgb,var(--bg0) 84%,transparent) 100%)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden}
+#boot::before,#boot::after{content:"";position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid var(--am);opacity:0;pointer-events:none;animation:bootRing 1.9s cubic-bezier(.2,.7,.3,1) infinite}
+#boot::after{animation-delay:.95s}
+@keyframes bootRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(4.2);opacity:0}}
 </style>
 <link rel="icon" href="">
 </head>
@@ -1057,6 +1065,7 @@ function attachImg(imgEl, opts = {}) {
 }
 function attachImgBase(imgEl, { name, assetId, url, fallbackTitle }) {
   imgEl.alt = name || "";
+  imgEl.addEventListener("load", () => { if (imgEl.naturalWidth === 0 && imgEl.getAttribute("src")) { imgEl.dispatchEvent(new Event("error")); } });
   let triedWiki = false;
   const showFallback = () => {
     imgEl.onerror = null;
