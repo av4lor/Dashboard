@@ -514,6 +514,47 @@ main {
   .barwrap { width: 100%; margin: 0; }
   canvas { max-width: 100%; }
 }
+
+/* ===== final responsive fit (overrides earlier layers) ===== */
+html, body { max-width: 100vw; overflow-x: hidden; }
+main, main > section, section.page, .card { max-width: 100%; box-sizing: border-box; }
+main { min-width: 0; }
+img, svg, canvas, iframe, video { max-width: 100%; }
+table { max-width: 100%; }
+.card { overflow-wrap: anywhere; }
+.card table { display: block; overflow-x: auto; white-space: nowrap; }
+.card table th, .card table td { padding: 6px 8px; }
+@media (max-width: 720px) {
+  .hdr { flex-wrap: wrap; height: auto; padding: 10px 12px; gap: 8px; }
+  .hdr-l, .hdr-r { flex-wrap: wrap; min-width: 0; }
+  main { padding: 14px 10px 36px !important; }
+  .card { padding: 14px !important; }
+  .form-row, .split, .ovgrid, .ovright, .grid2 { grid-template-columns: 1fr !important; }
+  .hive-wrap { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; grid-auto-rows: auto !important; gap: 3px !important; padding: 8px 2px !important; overflow: hidden !important; justify-content: stretch !important; }
+  .hive-wrap .hex { width: 100% !important; height: auto !important; aspect-ratio: 56 / 50; }
+  .hive-wrap .hex-inner { width: 90% !important; height: auto !important; aspect-ratio: 50 / 44; }
+  .hive-wrap .hex-inner img { width: 70% !important; height: auto !important; }
+  .hive-wrap .hex-lv { font-size: 8px; }
+  .nectars, .gs-grid, .planter-grid { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)) !important; }
+  .card h3 { flex-wrap: wrap; gap: 6px; }
+  .card h3 .chip { margin-left: 0 !important; }
+}
+@media (max-width: 380px) {
+  .hive-wrap .hex-lv { display: none; }
+}
+
+.hive-cols { display:flex; gap:6px; justify-content:center; align-items:flex-start; padding:14px 8px; overflow-x:auto; }
+.hive-col { display:flex; flex-direction:column; gap:5px; }
+.hive-col.odd { margin-top:28px; }
+.hive-cols .hex { width:56px; height:50px; }
+.hive-cols .hex-inner { width:50px; height:44px; }
+@media (max-width: 720px) {
+  .hive-cols { gap:3px; padding:10px 2px; }
+  .hive-cols .hex { width:auto; height:auto; aspect-ratio:56/50; }
+  .hive-cols .hex-inner { width:90%; height:auto; aspect-ratio:50/44; }
+  .hive-cols .hex-inner img { width:70%; height:auto; }
+  .hive-col.odd { margin-top:calc(50% * 0.5); }
+}
 </style>
 <link rel="icon" href="">
 </head>
@@ -1373,20 +1414,26 @@ function renderHive(hive) {
   }).sort((a,b) => (Number(a.y)||0) - (Number(b.y)||0) || (Number(a.x)||0) - (Number(b.x)||0));
   meta.textContent = `${unique.length} bees · ${unique.filter(b => b.gifted === true || b.gifted === "true").length} gifted · Hover bee for details`;
   const grid = document.createElement("div");
-  grid.className = "hive-wrap";
-  unique.forEach((b, index) => {
-    const beeName = String(b.bee || b.name || b.beeType || "Basic Bee");
-    const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
-    const level = Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1)));
-    const gifted = b.gifted === true || b.gifted === "true";
-    const d = document.createElement("div");
-    d.className = "hex" + (gifted ? " gifted" : "");
-    d.style.gridColumn = String((index % 5) + 1);
-    d.style.gridRow = String(Math.floor(index / 5) + 1);
-    d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
-    attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
-    bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`, (b.x != null && b.y != null) && `Hive slot: ${b.x}, ${b.y}`].filter(Boolean));
-    grid.appendChild(d);
+  grid.className = "hive-cols";
+  const colXs = [...new Set(unique.map(b => Number(b.x) || 0))].sort((a, c) => a - c);
+  colXs.forEach((cx, ci) => {
+    const col = document.createElement("div");
+    col.className = "hive-col" + (ci % 2 ? " odd" : "");
+    unique.filter(b => (Number(b.x) || 0) === cx)
+      .sort((a, c) => (Number(a.y) || 0) - (Number(c.y) || 0))
+      .forEach(b => {
+        const beeName = hbBee(b) || "Basic Bee";
+        const wikiName = beeName.toLowerCase().endsWith("bee") ? beeName : beeName + " Bee";
+        const level = hbLevel(b);
+        const gifted = b.gifted === true || b.gifted === "true";
+        const d = document.createElement("div");
+        d.className = "hex" + (gifted ? " gifted" : "");
+        d.innerHTML = `<div class="hex-inner"><img alt=""></div><span class="hex-lv">${level}</span>`;
+        attachImg(d.querySelector("img"), { name: wikiName, assetId: b.assetId || b.iconId, url: b.iconUrl || b.image });
+        bindTip(d, wikiName, [`Level ${level}${gifted ? " · Gifted" : ""}`, b.mutation && `Mutation: ${b.mutation}`, b.beequip && `Beequip: ${b.beequip}`].filter(Boolean));
+        col.appendChild(d);
+      });
+    grid.appendChild(col);
   });
   wrap.replaceChildren(grid);
 }
