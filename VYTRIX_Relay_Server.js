@@ -12,6 +12,7 @@ const NATRO_DIR = path.join(__dirname, "assets", "natro");
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
+const ONLINE_WINDOW_MS = 15000; // sync runs every second, so 15s without data = offline
 
 function httpGetText(url, redirectsLeft = 3) {
   return new Promise((resolve, reject) => {
@@ -115,7 +116,7 @@ function scheduleSave() {
   saveTimer = setTimeout(() => {
     saveTimer = null;
     try { fs.writeFileSync(DATA_FILE, JSON.stringify(userStates)); } catch {}
-  }, 1500);
+  }, 20000);
 }
 
 const thumbCache = new Map();
@@ -187,6 +188,40 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   const imgUrl = entry && entry.imageUrl ? entry.imageUrl : null;
   if (imgUrl) thumbCache.set(cacheKey, imgUrl);
   return imgUrl;
+}
+
+// ---- Live push (Server-Sent Events) ----
+// The script posts to /api/sync; each sync is pushed to any open dashboard tab
+// for that key immediately, so the page refreshes without waiting for a poll.
+const streamClients = new Map(); // key -> Set of open SSE responses
+
+function notifyStream(key, updatedAt) {
+  const set = streamClients.get(key);
+  if (!set) return;
+  const msg = `event: update\ndata: ${updatedAt}\n\n`;
+  for (const client of set) client.write(msg);
+}
+
+function openStream(req, res, key) {
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no",
+    "Access-Control-Allow-Origin": "*",
+  });
+  res.write("retry: 2000\n\n");
+  if (!streamClients.has(key)) streamClients.set(key, new Set());
+  streamClients.get(key).add(res);
+  const ping = setInterval(() => res.write(": ping\n\n"), 15000);
+  req.on("close", () => {
+    clearInterval(ping);
+    const set = streamClients.get(key);
+    if (set) {
+      set.delete(res);
+      if (!set.size) streamClients.delete(key);
+    }
+  });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -281,13 +316,19 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, apiKey: key, discordId });
   }
 
+  if (pathname === "/api/stream" && req.method === "GET") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!key || !userStates[key]) return sendJson(res, 404, { error: "Unknown key" });
+    return openStream(req, res, key);
+  }
+
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) {
       return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
     }
     const st = userStates[key];
-    const stale = !st.updatedAt || (Date.now() - st.updatedAt > 90000);
+    const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
     return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
   }
 
@@ -341,6 +382,7 @@ const server = http.createServer(async (req, res) => {
       updatedAt: Date.now(),
     };
     scheduleSave();
+    notifyStream(key, userStates[key].updatedAt);
     return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt });
   }
 
