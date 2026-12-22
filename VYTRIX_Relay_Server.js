@@ -1,3 +1,4 @@
+// VYTRIX_Relay_Server.js
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
@@ -7,16 +8,17 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
+const LOGO_PNG_FILE = path.join(__dirname, "VYTRIX_Logo.png");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
 const NATRO_DIR = path.join(__dirname, "assets", "natro");
 const NATRO_REPO = "NatroTeam/NatroMacro";
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 let natroState = { status: "idle", icons: 0, error: null };
-const ONLINE_WINDOW_MS = 15000; // sync runs every second, so 15s without data = offline
+const ONLINE_WINDOW_MS = 15000;
 
 function httpGetText(url, redirectsLeft = 3) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { "User-Agent": "vytrix-relay/1.0", Accept: "application/vnd.github+json" } }, (resp) => {
+    const req = https.get(url, { headers: { "User-Agent": "mist-v4-relay/1.0", Accept: "application/vnd.github+json" } }, (resp) => {
       if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location && redirectsLeft > 0) {
         resp.resume();
         return resolve(httpGetText(resp.headers.location, redirectsLeft - 1));
@@ -36,7 +38,6 @@ function countNatroIcons() {
   try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
 }
 
-// Downloads Natro Macro's embedded PNG icons from GitHub and caches them in ./assets/natro.
 async function syncNatroAssets() {
   if (natroState.status === "loading") return;
   natroState = { status: "loading", icons: countNatroIcons(), error: null };
@@ -91,10 +92,12 @@ function blankState() {
     guidingStar: [],
     planters: [],
     nectars: {},
+    buffs: {},
+    stats: {},
     itemsDelta: {},
     inventory: {},
     bondBuffs: { moonAmulet: 0, giftedPuppy: false },
-    history: { honeyPerSec: [], backpack: [] },
+    history: { honeyPerSec: [], backpack: [], buffs: {} },
     theme: { am: "#ffbe46", am2: "#9b5cff", bg0: "#0b0912", pn: "#151024", tx: "#f4f1ff" },
     logs: [],
   };
@@ -164,7 +167,7 @@ function getKeyFromReq(req, fullUrl, body) {
 
 function fetchJson(targetUrl) {
   return new Promise((resolve, reject) => {
-    const req = https.get(targetUrl, { headers: { "User-Agent": "soren-Dashboard/1.0" } }, (resp) => {
+    const req = https.get(targetUrl, { headers: { "User-Agent": "mist-v4-Dashboard/1.0" } }, (resp) => {
       let data = "";
       resp.on("data", (c) => { data += c; });
       resp.on("end", () => {
@@ -190,10 +193,7 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
-// ---- Live push (Server-Sent Events) ----
-// The script posts to /api/sync; each sync is pushed to any open dashboard tab
-// for that key immediately, so the page refreshes without waiting for a poll.
-const streamClients = new Map(); // key -> Set of open SSE responses
+const streamClients = new Map();
 
 function notifyStream(key, updatedAt) {
   const set = streamClients.get(key);
@@ -224,11 +224,17 @@ function openStream(req, res, key) {
   });
 }
 
+function serveLogo(res, filePath, contentType) {
+  if (!fs.existsSync(filePath)) return sendJson(res, 404, { error: "Logo file not found" });
+  res.writeHead(200, { "Content-Type": contentType, "Cache-Control": "public, max-age=86400" });
+  return fs.createReadStream(filePath).pipe(res);
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = fullUrl.pathname;
+  const pathname = fullUrl.pathname.replace(/\/+$/, "") || "/";
 
   if (pathname === "/" || pathname === "/index.html") {
     if (fs.existsSync(DASHBOARD_FILE)) {
@@ -238,22 +244,12 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
-  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
-    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
-      if (err) {
-        res.writeHead(404);
-        return res.end();
-      }
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
-      res.end(data);
-    });
-    return;
+  if ((pathname === "/VYTRIX_Logo.png" || pathname === "/mist-v4_Logo.png") && req.method === "GET") {
+    return serveLogo(res, LOGO_PNG_FILE, "image/png");
   }
 
-  if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
-    if (!fs.existsSync(LOGO_FILE)) return sendJson(res, 404, { error: "VYTRIX logo file not found" });
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
-    return fs.createReadStream(LOGO_FILE).pipe(res);
+  if ((pathname === "/VYTRIX_Logo.webp" || pathname === "/mist-v4_Logo.webp") && req.method === "GET") {
+    return serveLogo(res, LOGO_FILE, "image/webp");
   }
 
   if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
@@ -301,7 +297,6 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { apiKey: key });
   }
 
-  
   if (pathname === "/api/auth/bind" && req.method === "POST") {
     const payload = await readBody(req);
     const discordId = String(payload.discordId || "").trim();
@@ -347,6 +342,7 @@ const server = http.createServer(async (req, res) => {
       backpack: Array.isArray(data.history?.backpack)
         ? data.history.backpack.slice(-120)
         : prev.history.backpack,
+      buffs: data.history?.buffs ? { ...(prev.history?.buffs || {}), ...data.history.buffs } : (prev.history?.buffs || {}),
     };
     if (typeof data.honeyPerSec === "number" && !Array.isArray(data.history?.honeyPerSec)) {
       mergedHistory.honeyPerSec = [...mergedHistory.honeyPerSec, data.honeyPerSec].slice(-120);
@@ -367,7 +363,7 @@ const server = http.createServer(async (req, res) => {
         const slotKey = hasCoords ? `${Number(bee.x)}:${Number(bee.y)}` : `entry:${index}`;
         if (seenHiveSlots.has(slotKey)) return false;
         seenHiveSlots.add(slotKey);
-        bee.level = Math.max(1, Math.min(24, Math.floor(Number(bee.level) || 1)));
+        bee.level = Math.max(1, Math.min(25, Math.floor(Number(bee.level) || 1)));
         bee.gifted = bee.gifted === true || String(bee.gifted).toLowerCase() === "true";
         return true;
       });
@@ -390,6 +386,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`soren Dashboard running on http://localhost:${PORT}`);
+  console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
   if (countNatroIcons() < 600) syncNatroAssets();
 });
