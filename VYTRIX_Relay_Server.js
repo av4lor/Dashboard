@@ -8,6 +8,9 @@ const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
 const DATA_FILE = path.join(__dirname, "relay_data.json");
+const report = require("./report");
+const REPORT_SECRET = crypto.randomBytes(16);
+const reportId = (key) => crypto.createHmac("sha256", REPORT_SECRET).update(key).digest("hex").slice(0, 24);
 
 function blankState() {
   return {
@@ -63,6 +66,45 @@ function scheduleSave() {
 }
 
 const thumbCache = new Map();
+const streams = new Map();
+const STATIC_LOGOS = new Set(["VYTRIX_Logo.png", "VYTRIX_Logo.webp", "mist-v4_Logo.png"]);
+const ASSET_DIR = path.join(__dirname, "assets");
+let natroIndex = null;
+
+function normName(value) {
+  return String(value).toLowerCase().replace(/\.(png|webp|jpg)$/, "").replace(/[^a-z0-9]/g, "");
+}
+
+function buildNatroIndex() {
+  const index = new Map();
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(png|webp)$/i.test(entry.name)) index.set(normName(entry.name), full);
+    }
+  };
+  walk(ASSET_DIR);
+  return index;
+}
+
+function natroFile(name) {
+  if (!natroIndex) natroIndex = buildNatroIndex();
+  let key = normName(name);
+  for (const suffix of ["nectar", "field", "patch", "forest"]) {
+    if (!natroIndex.has(key) && key.endsWith(suffix)) key = key.slice(0, -suffix.length);
+  }
+  return natroIndex.get(key) || null;
+}
+
+function notifyStreams(key) {
+  const set = streams.get(key);
+  if (!set) return;
+  for (const res of set) {
+    try { res.write("event: update\ndata: {}\n\n"); } catch {}
+  }
+}
 
 function sendJson(res, code, data) {
   res.writeHead(code, {
@@ -133,6 +175,11 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
+function STATIC_LOGOS_ROUTE(pathname) {
+  const m = pathname.match(/^\/([A-Za-z0-9_-]+\.(png|webp))$/);
+  return !!m && STATIC_LOGOS.has(pathname.slice(1));
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
@@ -147,22 +194,41 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
-  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
-    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
-      if (err) {
-        res.writeHead(404);
-        return res.end();
-      }
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
-      res.end(data);
-    });
-    return;
+  if (STATIC_LOGOS_ROUTE(pathname) && req.method === "GET") {
+    const file = path.join(__dirname, pathname.slice(1));
+    if (!fs.existsSync(file)) return sendJson(res, 404, { error: "Logo not found" });
+    res.writeHead(200, { "Content-Type": file.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(file).pipe(res);
   }
 
-  if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
-    if (!fs.existsSync(LOGO_FILE)) return sendJson(res, 404, { error: "VYTRIX logo file not found" });
-    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
-    return fs.createReadStream(LOGO_FILE).pipe(res);
+  if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
+    let requested = "";
+    try { requested = decodeURIComponent(pathname.slice("/assets/natro/".length)); } catch { requested = ""; }
+    const file = natroFile(requested);
+    if (!file) return sendJson(res, 404, { error: "Asset not found" });
+    res.writeHead(200, { "Content-Type": file.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(file).pipe(res);
+  }
+
+  if (pathname === "/api/stream" && req.method === "GET") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!isValidKeyFormat(key)) return sendJson(res, 401, { error: "Invalid dashboard key" });
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "Connection": "keep-alive",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.write("retry: 3000\n\n");
+    if (!streams.has(key)) streams.set(key, new Set());
+    streams.get(key).add(res);
+    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 25000);
+    req.on("close", () => {
+      clearInterval(ping);
+      const set = streams.get(key);
+      if (set) { set.delete(res); if (!set.size) streams.delete(key); }
+    });
+    return;
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
@@ -205,6 +271,25 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, apiKey: key, discordId });
   }
 
+  const reportMatch = pathname.match(/^\/report\/([a-f0-9]{24})\/(card|graphs)\.png$/);
+  if (req.method === "GET" && (reportMatch || pathname === "/api/report.png")) {
+    let key = getKeyFromReq(req, fullUrl);
+    let kind = fullUrl.searchParams.get("type") === "card" ? "card" : "graphs";
+    if (reportMatch) {
+      key = Object.keys(userStates).find((k) => isValidKeyFormat(k) && reportId(k) === reportMatch[1]);
+      kind = reportMatch[2];
+    }
+    if (!key || !isValidKeyFormat(key) || !userStates[key]) return sendJson(res, 404, { error: "No report" });
+    try {
+      const png = await report[kind](userStates[key]);
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+      return res.end(png);
+    } catch (err) {
+      console.error(err);
+      return sendJson(res, 500, { error: "Report failed" });
+    }
+  }
+
   if (pathname === "/api/state" && req.method === "GET") {
     const key = getKeyFromReq(req, fullUrl);
     if (!key || !userStates[key]) {
@@ -212,7 +297,8 @@ const server = http.createServer(async (req, res) => {
     }
     const st = userStates[key];
     const stale = !st.updatedAt || (Date.now() - st.updatedAt > 90000);
-    return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
+    const { samples, longSamples, ...pub } = st;
+    return sendJson(res, 200, { ...pub, online: !stale, keyBound: true });
   }
 
   if (pathname === "/api/sync" && req.method === "POST") {
@@ -255,9 +341,25 @@ const server = http.createServer(async (req, res) => {
         return true;
       });
     }
+    delete cleanData.samples;
+    delete cleanData.longSamples;
+    const now = Date.now();
+    const sample = {
+      t: now,
+      honey: Number(data.currentHoney) || 0,
+      bp: data.capacity > 0 ? Math.min(100, (Number(data.pollen) / data.capacity) * 100) || 0 : 0,
+      s: ["gathering", "converting"].includes(data.gatherState) ? data.gatherState : "other",
+    };
+    const samples = [...(prev.samples || []), sample].filter((p) => now - p.t <= 3600000).slice(-720);
+    let longSamples = prev.longSamples || [];
+    if (!longSamples.length || now - longSamples[longSamples.length - 1].t >= 4 * 60000) {
+      longSamples = [...longSamples, sample].filter((p) => now - p.t <= 12 * 3600000);
+    }
     userStates[key] = {
       ...prev,
       ...cleanData,
+      samples,
+      longSamples,
       history: mergedHistory,
       bondBuffs: data.bondBuffs ? { ...prev.bondBuffs, ...data.bondBuffs } : prev.bondBuffs,
       inventory: data.inventory ? { ...prev.inventory, ...data.inventory } : prev.inventory,
@@ -265,7 +367,8 @@ const server = http.createServer(async (req, res) => {
       updatedAt: Date.now(),
     };
     scheduleSave();
-    return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt });
+    notifyStreams(key);
+    return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt, reportId: reportId(key) });
   }
 
   return sendJson(res, 404, { error: "Not found" });

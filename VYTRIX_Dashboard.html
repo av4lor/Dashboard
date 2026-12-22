@@ -491,6 +491,29 @@ main {
 /* logo: 3D float + glow everywhere */
 @keyframes logoSpin{0%,100%{transform:perspective(600px) rotateY(-14deg) translateY(0)}50%{transform:perspective(600px) rotateY(14deg) translateY(-3px)}}
 .logo-img,#bootStar img,.hero-logo{animation:logoSpin 5s ease-in-out infinite;transform-origin:50% 50%}
+
+/* small screens: keep every page inside the viewport */
+@media (max-width: 720px) {
+  .hdr { height: auto; flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+  .hdr-l, .hdr-r { flex-wrap: wrap; gap: 10px; }
+  main { padding: 16px 12px 40px; }
+  .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .pagehead h1 { font-size: 30px; }
+  .hero { flex-direction: column; gap: 14px; padding: 20px !important; padding-right: 20px !important; }
+  .hero svg.star { display: none; }
+  .hero .v { font-size: 38px; }
+  .split, .ovgrid, .ovright, .form-row { grid-template-columns: 1fr; }
+  .ovc.w2 { grid-column: auto; }
+  .ov2, .ov4 { grid-template-columns: 1fr 1fr; }
+  .ovbig { font-size: 52px; }
+  .tgrid { grid-template-columns: repeat(2, 1fr); }
+  .tmodal { padding: 20px; }
+  .nectars, .gs-grid, .planter-grid, .hive-wrap { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .row2 b { font-size: 26px; }
+  .ctl { flex-wrap: wrap; gap: 8px; }
+  .barwrap { width: 100%; margin: 0; }
+  canvas { max-width: 100%; }
+}
 </style>
 <link rel="icon" href="">
 </head>
@@ -499,7 +522,7 @@ main {
 <div class="tooltip" id="tip"></div>
 <header class="hdr">
   <div class="hdr-l">
-    <div class="logo"><img id="logoStar" class="logo-img" src="" alt="mist-v4 logo"><span>mist-v4</span></div>
+    <div class="logo"><span id="logoStar" class="logo-img" role="img" aria-label="mist-v4 logo"></span><span>mist-v4</span></div>
     <span class="vsep"></span>
     <div class="pagemenu">
       <button class="pm-btn" id="pmBtn" onclick="toggleMenu(event)"><span id="pmLabel">Home</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -746,7 +769,7 @@ main {
       <ol class="steps">
         <li>Click <b>Generate Dashboard Key</b> (or copy your existing key).</li>
         <li>Open <b>mist-v4</b> in-game and go to the <b>Webhook</b> tab.</li>
-        <li>Paste the key into <b>Dashboard Key</b> — syncs automatically every <b>1 minute</b>.</li>
+        <li>Paste the key into <b>Dashboard Key</b>.</li>
       </ol>
       <p style="font-size:11px;color:var(--mu);margin-top:10px">Keep this key private — anyone with it can view or update your dashboard session.</p>
     </div>
@@ -771,6 +794,7 @@ const VYTRIX_THEMES = [
   { name:"Midnight", am:"#a9c8ff", am2:"#6f9cf0", vi:"#8aa4ff", bg0:"#0c1631", c1:"#12204a", c2:"#172a5a", c3:"#1e3570", bd:"#2b4688", pn:"#101c40", ln:"#3a5aa8", tx:"#eaf1ff", mu:"#93a8d4", rd:"#ff6b81", gn:"#6dffb0", bb:"#a9c8ff", bi:"#0b1a3a", hi:"#ffffff", ac:"#a9c8ff", s1:"#f4f9ff", s2:"#7ea6e6", s3:"#3b5f9e" },
   { name:"Sand", am:"#8a4b24", am2:"#b8743a", vi:"#b8743a", bg0:"#efe1c6", c1:"#f3e7cf", c2:"#ecdcbd", c3:"#e4d0aa", bd:"#d6bf94", pn:"#f8efdd", ln:"#c9ae7e", tx:"#3a2a1a", mu:"#8a7355", rd:"#c2410c", gn:"#2f8f4e", bb:"#7a4420", bi:"#fff7ec", hi:"#2a1b0e", ac:"#7a4420", s1:"#f0c79a", s2:"#9a5a2c", s3:"#5e3216" },
   { name:"Pine", am:"#9be8c1", am2:"#58b98f", vi:"#58b98f", bg0:"#0c211a", c1:"#112c22", c2:"#16382b", c3:"#1d4636", bd:"#25584a", pn:"#0f261e", ln:"#2f6d5a", tx:"#e8fff3", mu:"#8fc0a8", rd:"#ff7a8a", gn:"#9be8c1", bb:"#9be8c1", bi:"#0b2a1e", hi:"#ffffff", ac:"#9be8c1", s1:"#f0fff6", s2:"#58b98f", s3:"#2a7a5b" },
+  { name:"Purple", am:"#c084fc", am2:"#7c3aed", vi:"#a78bfa", bg0:"#0b0614", c1:"#1a0f2e", c2:"#241540", c3:"#2c1b4d", bd:"#4a2f7a", pn:"#140b24", ln:"#c084fc", tx:"#f5efff", mu:"#a596c2", rd:"#ff5d6c", gn:"#6dffb0" },
 ];
 
 let activeTheme = VYTRIX_THEMES.find(x=>x.name==="Dark");
@@ -885,11 +909,11 @@ function renderBg(ts) {
         let alpha = 0.06;
         if (bgMode === "hex") {
           const wave = Math.sin((cx + cy) * 0.009 - t * 1.55);
-          alpha = 0.03 + Math.pow(Math.max(0, wave), 2.4) * 0.24;
+          alpha = 0.05 + Math.pow(Math.max(0, wave), 2.4) * 0.34;
         } else {
           const seed = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453;
           const ph = (seed - Math.floor(seed)) * Math.PI * 2;
-          alpha = 0.03 + Math.pow((Math.sin(t * 1.4 + ph) + 1) * 0.5, 2.2) * 0.22;
+          alpha = 0.05 + Math.pow((Math.sin(t * 1.4 + ph) + 1) * 0.5, 2.2) * 0.32;
         }
         drawHexCell(cx, cy, rad - 1);
         const glowAlpha = Math.min(1, alpha * (1 + 0.1 * bgGlowAt(cx, cy, ts)));
@@ -1293,9 +1317,19 @@ function renderNectars(nectars) {
   });
 }
 
+function hbBee(b) {
+  return String(b.bee || b.name || b.beeType || "").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
+}
+function hbLevel(b) {
+  const n = parseInt(String(b.level ?? "").replace(/[^0-9]/g, ""), 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(24, n) : 1;
+}
+function hbPayload(list) {
+  return list.map(b => ({ bee: hbBee(b), level: hbLevel(b), gifted: !!b.gifted, mutation: b.mutation || "" }));
+}
 function openHiveBuilder() {
   const hive = Array.isArray(currentState?.hive) ? currentState.hive : [];
-  const encoded = encodeURIComponent(JSON.stringify(hive.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
+  const encoded = encodeURIComponent(JSON.stringify(hbPayload(hive)));
   window.open("https://bss-hive-builder.netlify.app/?data=" + encoded, "_blank");
 }
 
@@ -1303,7 +1337,7 @@ function renderHive(hive) {
   const wrap = document.getElementById("hiveGridWrap"), meta = document.getElementById("hiveMeta");
   const hbEntries = Array.isArray(hive) ? hive.filter(b => b && typeof b === "object" && (b.bee || b.name || b.beeType)) : [];
   if (hbEntries.length) {
-    const enc = encodeURIComponent(JSON.stringify(hbEntries.map(b => ({ bee: b.bee || b.name, level: b.level || 1, gifted: !!b.gifted, mutation: b.mutation || "" }))));
+    const enc = encodeURIComponent(JSON.stringify(hbPayload(hbEntries)));
     const src = "https://bss-hive-builder.netlify.app/?data=" + enc;
     meta.textContent = `${hbEntries.length} bees · Hive Builder`;
     if (wrap.dataset.src !== src) {
@@ -1432,17 +1466,21 @@ function drawCharts() {
 }
 function populateBondBees(hive) {
   const sel = document.getElementById("bondBee");
-  const bees = hive.map(b => ({ n: String(b.bee || b.name || b.beeType || "Bee"), l: Math.max(1, Math.min(24, Math.floor(Number(b.level) || 1))) })).sort((a, b) => b.l - a.l);
+  const bees = hive.map(b => ({ n: hbBee(b) || "Bee", l: hbLevel(b) })).sort((a, b) => b.l - a.l);
   if (!bees.length) return;
+  window.bondBeeList = bees;
   sel.innerHTML = "";
-  bees.forEach(b => { const o = document.createElement("option"); o.value = b.l; o.textContent = `${b.n} · Lv ${b.l}`; sel.appendChild(o); });
+  bees.forEach((b, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${b.n} · Lv ${b.l}`; sel.appendChild(o); });
   sel.selectedIndex = 0;
   document.getElementById("bondBees").value = bees.length;
-  document.getElementById("bondCur").value = bees[0].l;
   document.getElementById("bondCur").style.display = "none";
+  pickBondBee();
+}
+function pickBondBee() {
+  const bee = (window.bondBeeList || [])[parseInt(document.getElementById("bondBee").value, 10)];
+  if (bee) document.getElementById("bondCur").value = bee.l;
   calcBond();
 }
-function pickBondBee() { document.getElementById("bondCur").value = document.getElementById("bondBee").value; calcBond(); }
 function syncBondTargets() {
   const cur = Math.max(1, Math.min(24, parseInt(document.getElementById("bondCur").value) || 1));
   const sel = document.getElementById("bondTgt");
@@ -1483,11 +1521,14 @@ function calcBond() {
 }
 function initRecipes() {
   const sel = document.getElementById("recSelect");
+  const ph = document.createElement("option"); ph.value = ""; ph.textContent = "Choose a recipe…"; sel.appendChild(ph);
   Object.keys(RECIPES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o); });
+  sel.value = "";
   buildRecipeInputs();
 }
 function buildRecipeInputs() {
   const name = document.getElementById("recSelect").value, rec = RECIPES[name];
+  if (!rec) { document.getElementById("recSelectedPreview").innerHTML = `<span class="kpi-lbl">No recipe selected</span>`; document.getElementById("recOwnedWrap").innerHTML = ""; document.getElementById("recOut").innerHTML = ""; return; }
   document.getElementById("recSelectedPreview").innerHTML = `<div class="icon-box" style="width:40px;height:40px"><img id="recTargetImg" alt="" style="width:32px;height:32px;object-fit:contain"></div><strong>${name}</strong>`;
   attachImg(document.getElementById("recTargetImg"), { name });
   const wrap = document.getElementById("recOwnedWrap"); wrap.innerHTML = "";
@@ -1500,6 +1541,7 @@ function buildRecipeInputs() {
 }
 function calcRecipe() {
   const name = document.getElementById("recSelect").value, qty = Math.max(1, parseInt(document.getElementById("recQty").value)||1), rec = RECIPES[name];
+  if (!rec) { document.getElementById("recOut").innerHTML = ""; return; }
   const missing = [];
   Object.entries(rec).forEach(([ing, each]) => { const need = each*qty, have = ownedState[ing]||0; if (have < need) missing.push([ing, need-have, need]); });
   const out = document.getElementById("recOut");
@@ -1577,7 +1619,7 @@ let starUid=0;
 function star3d(size,cls){return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" class="${cls||"star3d"}" style="overflow:visible"><path d="${STAR_LIT_D}" style="fill:var(--s1)"/><path d="${STAR_SHADE_D}" style="fill:var(--s2)"/></svg>`}
 function ribbons(w,h,n){let s=`<defs><linearGradient id="rbg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--s1)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--s1)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--s1)" stop-opacity=".05"/></linearGradient></defs><g class="rib" fill="none" stroke="url(#rbg)" stroke-width=".8">`;
 for(let k=0;k<n;k++){const o=k*2.6;s+=`<path opacity="${(.9-k/n*.6).toFixed(2)}" d="M-10 ${h*.72+o} C ${w*.25} ${h*.9+o*1.4} ${w*.5} ${h*.55+o} ${w+10} ${h*.18+o*.5}"/>`}return s+"</g>"}
-const POP_THEMES=[["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
+const POP_THEMES=[["Honey","#2a1d05,#6b4a12","#ffc23d","#0a0710"],["Purple","#2a1048,#5b2d8f","#c084fc","#0b0614"],["Dark","#161617,#2e2e31","#f2f2f3","#111"],["White","#f3f4f8,#d7dbe6","#1b1f27","#fff"],["Midnight","#12214a,#33508c","#a9c8ff","#0b1a3a"],["Sand","#f1e5cc,#e2c9a0","#7a4420","#fff7ec"],["Pine","#0f2a20,#3a7a5d","#9be8c1","#0b2a1e"]];
 const BG_MODES=[["hex","Hex wave"],["hex_pulse","Hex pulse"],["aurora","Aurora"],["grid","Grid"],["stars","Stars"],["none","None"]];
 function drawThemePop(){const cur=activeTheme.name;
  document.getElementById("tgrid").innerHTML=POP_THEMES.map(([n,g,tb,ti])=>{const th=VYTRIX_THEMES.find(x=>x.name===n);const sv=`--s1:${th.s1||th.tx};--s2:${th.s2||th.mu};--s3:${th.s3||th.mu}`;
