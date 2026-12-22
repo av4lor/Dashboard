@@ -7,29 +7,64 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const DASHBOARD_FILE = path.join(__dirname, "VYTRIX_Dashboard.html");
 const LOGO_FILE = path.join(__dirname, "VYTRIX_Logo.webp");
-const DATA_FILE = process.env.RELAY_DATA_FILE || path.join(__dirname, "relay_data.json");
-const lastSyncAt = new Map();
-const natroGraphs = new Map(); // key -> { png: Buffer, at: number } (latest Natro StatMonitor report image)
-const MAX_GRAPH_BYTES = 4 * 1024 * 1024;
+const DATA_FILE = path.join(__dirname, "relay_data.json");
+const NATRO_DIR = path.join(__dirname, "assets", "natro");
+const NATRO_REPO = "NatroTeam/NatroMacro";
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+let natroState = { status: "idle", icons: 0, error: null };
+const ONLINE_WINDOW_MS = 8000;
 
-function readRawBody(req, limit) {
-  return new Promise((resolve) => {
-    const chunks = [];
-    let size = 0;
-    let tooLarge = false;
-    req.on("data", (chunk) => {
-      if (tooLarge) return;
-      size += chunk.length;
-      if (size > limit) { tooLarge = true; chunks.length = 0; return; }
-      chunks.push(chunk);
+function httpGetText(url, redirectsLeft = 3) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers: { "User-Agent": "vytrix-relay/1.0", Accept: "application/vnd.github+json" } }, (resp) => {
+      if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location && redirectsLeft > 0) {
+        resp.resume();
+        return resolve(httpGetText(resp.headers.location, redirectsLeft - 1));
+      }
+      if (resp.statusCode !== 200) { resp.resume(); return reject(new Error("HTTP " + resp.statusCode + " for " + url)); }
+      let data = "";
+      resp.setEncoding("utf8");
+      resp.on("data", (c) => { data += c; });
+      resp.on("end", () => resolve(data));
     });
-    req.on("end", () => resolve(tooLarge ? TOO_LARGE : Buffer.concat(chunks)));
-    req.on("error", () => resolve(Buffer.alloc(0)));
+    req.on("error", reject);
+    req.setTimeout(20000, () => req.destroy(new Error("timeout")));
   });
 }
-const report = require("./report");
-const REPORT_SECRET = crypto.randomBytes(16);
-const reportId = (key) => crypto.createHmac("sha256", REPORT_SECRET).update(key).digest("hex").slice(0, 24);
+
+function countNatroIcons() {
+  try { return fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).length; } catch { return 0; }
+}
+
+// Downloads Natro Macro's embedded PNG icons from GitHub and caches them in ./assets/natro.
+async function syncNatroAssets() {
+  if (natroState.status === "loading") return;
+  natroState = { status: "loading", icons: countNatroIcons(), error: null };
+  try {
+    fs.mkdirSync(NATRO_DIR, { recursive: true });
+    const repo = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}`));
+    const branch = repo.default_branch || "main";
+    const tree = JSON.parse(await httpGetText(`https://api.github.com/repos/${NATRO_REPO}/git/trees/${branch}?recursive=1`));
+    const files = (tree.tree || []).map((e) => e.path).filter((p) => /^nm_image_assets\/[^/]+\/bitmaps\.ahk$/.test(p));
+    if (!files.length) throw new Error("No bitmap files found in " + NATRO_REPO);
+    for (const f of files) {
+      const txt = await httpGetText(`https://raw.githubusercontent.com/${NATRO_REPO}/${branch}/${f}`);
+      const pat = /(bitmaps\["([A-Za-z0-9_]+)"\]|(pBM[A-Za-z0-9_]+))\s*:=\s*Gdip_BitmapFromBase64\("([A-Za-z0-9+\/=]+)"\)/g;
+      for (const m of txt.matchAll(pat)) {
+        const name = m[2] || m[3];
+        const file = path.join(NATRO_DIR, name + ".png");
+        if (fs.existsSync(file)) continue;
+        const data = Buffer.from(m[4], "base64");
+        if (data.subarray(0, 8).equals(PNG_SIG)) fs.writeFileSync(file, data);
+      }
+    }
+    natroState = { status: "ready", icons: countNatroIcons(), error: null };
+    console.log(`Natro icons ready: ${natroState.icons}`);
+  } catch (e) {
+    natroState = { status: "error", icons: countNatroIcons(), error: String(e.message || e) };
+    console.log("Natro icon sync failed: " + natroState.error);
+  }
+}
 
 function blankState() {
   return {
@@ -80,53 +115,35 @@ function scheduleSave() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    try {
-      const tmp = DATA_FILE + ".tmp";
-      fs.writeFileSync(tmp, JSON.stringify(userStates));
-      fs.renameSync(tmp, DATA_FILE);
-    } catch (e) { console.log("save failed: " + e.message); }
-  }, 1500);
+    try { fs.writeFileSync(DATA_FILE, JSON.stringify(userStates)); } catch {}
+  }, 20000);
 }
 
 const thumbCache = new Map();
-const streams = new Map();
-const STATIC_LOGOS = new Set(["VYTRIX_Logo.png", "VYTRIX_Logo.webp", "mist-v4_Logo.png"]);
-const ASSET_DIR = path.join(__dirname, "assets");
+
+const STAR_LIT = "M37.38 1.47 L40.68 21.66 L61.13 21.40 L45.29 34.34 L52.38 46.27 L11.62 17.73 L8.25 12.07 L27.38 19.31 Z";
+const STAR_SHADE = "M52.38 46.27 L55.75 51.93 L36.62 44.69 L26.62 62.53 L23.32 42.34 L2.87 42.60 L18.71 29.66 L11.62 17.73 Z";
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><path d="${STAR_LIT}" fill="#f2f2f3"/><path d="${STAR_SHADE}" fill="#8e8e96"/></svg>`;
+
 let natroIndex = null;
-
-function normName(value) {
-  return String(value).toLowerCase().replace(/\.(png|webp|jpg)$/, "").replace(/[^a-z0-9]/g, "");
-}
-
-function buildNatroIndex() {
-  const index = new Map();
-  const walk = (dir) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (/\.(png|webp)$/i.test(entry.name)) index.set(normName(entry.name), full);
-    }
-  };
-  walk(ASSET_DIR);
-  return index;
-}
-
-function natroFile(name) {
-  if (!natroIndex) natroIndex = buildNatroIndex();
-  let key = normName(name);
-  for (const suffix of ["nectar", "field", "patch", "forest"]) {
-    if (!natroIndex.has(key) && key.endsWith(suffix)) key = key.slice(0, -suffix.length);
+let natroIndexAt = 0;
+function natroLookup(name) {
+  const now = Date.now();
+  if (!natroIndex || now - natroIndexAt > 30000) {
+    natroIndex = new Map();
+    try {
+      for (const f of fs.readdirSync(NATRO_DIR)) {
+        if (!f.endsWith(".png")) continue;
+        const base = f.slice(0, -4);
+        const low = base.toLowerCase();
+        natroIndex.set(low, base);
+        if (low.startsWith("pbm")) natroIndex.set(low.slice(3), base);
+      }
+    } catch {}
+    natroIndexAt = now;
   }
-  return natroIndex.get(key) || null;
-}
-
-function notifyStreams(key) {
-  const set = streams.get(key);
-  if (!set) return;
-  for (const res of set) {
-    try { res.write("event: update\ndata: {}\n\n"); } catch {}
-  }
+  const low = String(name).toLowerCase();
+  return natroIndex.get(low) || natroIndex.get("pbm" + low) || null;
 }
 
 function sendJson(res, code, data) {
@@ -139,26 +156,17 @@ function sendJson(res, code, data) {
   res.end(JSON.stringify(data));
 }
 
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const TOO_LARGE = Symbol("too-large");
 function readBody(req) {
   return new Promise((resolve) => {
-    const chunks = [];
-    let size = 0;
-    let tooLarge = false;
+    let body = "";
     req.on("data", (chunk) => {
-      if (tooLarge) return;
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) { tooLarge = true; chunks.length = 0; return; }
-      chunks.push(chunk);
+      body += chunk;
+      if (body.length > 5e6) req.destroy();
     });
     req.on("end", () => {
-      if (tooLarge) return resolve(TOO_LARGE);
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); }
+      try { resolve(JSON.parse(body || "{}")); }
       catch { resolve({}); }
     });
-    req.on("error", () => resolve({}));
   });
 }
 
@@ -181,7 +189,7 @@ function getKeyFromReq(req, fullUrl, body) {
 
 function fetchJson(targetUrl) {
   return new Promise((resolve, reject) => {
-    const req = https.get(targetUrl, { headers: { "User-Agent": "mist-v4-Dashboard/1.0" } }, (resp) => {
+    const req = https.get(targetUrl, { headers: { "User-Agent": "soren-Dashboard/1.0" } }, (resp) => {
       let data = "";
       resp.on("data", (c) => { data += c; });
       resp.on("end", () => {
@@ -207,12 +215,49 @@ async function resolveRobloxThumb(assetId, type = "asset") {
   return imgUrl;
 }
 
-function STATIC_LOGOS_ROUTE(pathname) {
-  const m = pathname.match(/^\/([A-Za-z0-9_-]+\.(png|webp))$/);
-  return !!m && STATIC_LOGOS.has(pathname.slice(1));
+// ---- Live push (Server-Sent Events) ----
+// The script posts to /api/sync; each sync is pushed to any open dashboard tab
+// for that key immediately, so the page refreshes without waiting for a poll.
+const streamClients = new Map(); // key -> Set of open SSE responses
+
+function notifyStream(key, state) {
+  const set = streamClients.get(key);
+  if (!set || !set.size) return;
+  const payload = JSON.stringify({ ...state, online: true, keyBound: true });
+  const msg = `event: state\ndata: ${payload}\n\n`;
+  for (const client of set) client.write(msg);
+}
+
+function openStream(req, res, key) {
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no",
+    "Access-Control-Allow-Origin": "*",
+  });
+  if (req.socket && req.socket.setNoDelay) req.socket.setNoDelay(true);
+  res.write("retry: 1000\n\n");
+  if (!streamClients.has(key)) streamClients.set(key, new Set());
+  streamClients.get(key).add(res);
+  const st0 = userStates[key];
+  if (st0) {
+    const stale = !st0.updatedAt || (Date.now() - st0.updatedAt > ONLINE_WINDOW_MS);
+    res.write(`event: state\ndata: ${JSON.stringify({ ...st0, online: !stale, keyBound: true })}\n\n`);
+  }
+  const ping = setInterval(() => res.write(": ping\n\n"), 15000);
+  req.on("close", () => {
+    clearInterval(ping);
+    const set = streamClients.get(key);
+    if (set) {
+      set.delete(res);
+      if (!set.size) streamClients.delete(key);
+    }
+  });
 }
 
 const server = http.createServer(async (req, res) => {
+  if (req.socket && req.socket.setNoDelay) req.socket.setNoDelay(true);
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
   const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
@@ -226,41 +271,51 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: "Dashboard HTML not found" });
   }
 
-  if (STATIC_LOGOS_ROUTE(pathname) && req.method === "GET") {
-    const file = path.join(__dirname, pathname.slice(1));
-    if (!fs.existsSync(file)) return sendJson(res, 404, { error: "Logo not found" });
-    res.writeHead(200, { "Content-Type": file.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=86400" });
-    return fs.createReadStream(file).pipe(res);
+  if ((pathname === "/logo.svg" || pathname === "/favicon.ico" || pathname === "/favicon.svg") && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+    return res.end(LOGO_SVG);
+  }
+
+  if (pathname === "/VYTRIX_Logo.png" && req.method === "GET") {
+    fs.readFile(path.join(__dirname, "VYTRIX_Logo.png"), (err, data) => {
+      if (err) {
+        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
+        return res.end(LOGO_SVG);
+      }
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" });
+      res.end(data);
+    });
+    return;
+  }
+
+  if (pathname === "/VYTRIX_Logo.webp" && req.method === "GET") {
+    if (!fs.existsSync(LOGO_FILE)) {
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+      return res.end(LOGO_SVG);
+    }
+    res.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" });
+    return fs.createReadStream(LOGO_FILE).pipe(res);
   }
 
   if (pathname.startsWith("/assets/natro/") && req.method === "GET") {
-    let requested = "";
-    try { requested = decodeURIComponent(pathname.slice("/assets/natro/".length)); } catch { requested = ""; }
-    const file = natroFile(requested);
-    if (!file) return sendJson(res, 404, { error: "Asset not found" });
-    res.writeHead(200, { "Content-Type": file.endsWith(".webp") ? "image/webp" : "image/png", "Cache-Control": "public, max-age=86400" });
+    const name = pathname.slice("/assets/natro/".length).replace(/\.png$/i, "");
+    if (!/^[A-Za-z0-9_]+$/.test(name)) return sendJson(res, 400, { error: "Bad asset name" });
+    const real = natroLookup(name);
+    const file = real ? path.join(NATRO_DIR, real + ".png") : null;
+    if (!file || !fs.existsSync(file)) return sendJson(res, 404, { error: "Asset not found" });
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
     return fs.createReadStream(file).pipe(res);
   }
 
-  if (pathname === "/api/stream" && req.method === "GET") {
-    const key = getKeyFromReq(req, fullUrl);
-    if (!isValidKeyFormat(key)) return sendJson(res, 401, { error: "Invalid dashboard key" });
-    res.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      "Connection": "keep-alive",
-      "Access-Control-Allow-Origin": "*",
-    });
-    res.write("retry: 3000\n\n");
-    if (!streams.has(key)) streams.set(key, new Set());
-    streams.get(key).add(res);
-    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 25000);
-    req.on("close", () => {
-      clearInterval(ping);
-      const set = streams.get(key);
-      if (set) { set.delete(res); if (!set.size) streams.delete(key); }
-    });
-    return;
+  if (pathname === "/api/natro-assets" && req.method === "GET") {
+    let names = [];
+    try { names = fs.readdirSync(NATRO_DIR).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort(); } catch {}
+    return sendJson(res, 200, { status: natroState.status, error: natroState.error, count: names.length, names });
+  }
+
+  if (pathname === "/api/natro-assets/sync" && req.method === "POST") {
+    syncNatroAssets();
+    return sendJson(res, 202, { status: "loading" });
   }
 
   if (pathname === "/api/rblx-thumb" && req.method === "GET") {
@@ -290,12 +345,7 @@ const server = http.createServer(async (req, res) => {
 
   
   if (pathname === "/api/auth/bind" && req.method === "POST") {
-    const bindSecret = process.env.BIND_SECRET || "";
-    if (bindSecret && req.headers["x-bind-secret"] !== bindSecret) {
-      return sendJson(res, 403, { error: "Bind secret required" });
-    }
     const payload = await readBody(req);
-    if (payload === TOO_LARGE) return sendJson(res, 413, { error: "Payload too large" });
     const discordId = String(payload.discordId || "").trim();
     if (!discordId) return sendJson(res, 400, { error: "Missing discordId" });
     userStates.__authBindings = userStates.__authBindings || {};
@@ -308,47 +358,10 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, apiKey: key, discordId });
   }
 
-  const reportMatch = pathname.match(/^\/report\/([a-f0-9]{24})\/(card|graphs)\.png$/);
-  if (req.method === "GET" && (reportMatch || pathname === "/api/report.png")) {
-    let key = getKeyFromReq(req, fullUrl);
-    let kind = fullUrl.searchParams.get("type") === "card" ? "card" : "graphs";
-    if (reportMatch) {
-      key = Object.keys(userStates).find((k) => isValidKeyFormat(k) && reportId(k) === reportMatch[1]);
-      kind = reportMatch[2];
-    }
-    if (!key || !isValidKeyFormat(key) || !userStates[key]) return sendJson(res, 404, { error: "No report" });
-    try {
-      const png = await report[kind](userStates[key]);
-      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
-      return res.end(png);
-    } catch (err) {
-      console.error(err);
-      return sendJson(res, 500, { error: "Report failed" });
-    }
-  }
-
-  if (pathname === "/api/natro-graph" && req.method === "POST") {
-    const key = (fullUrl.searchParams.get("key") || "").trim();
-    if (!isValidKeyFormat(key) || !userStates[key]) {
-      await readRawBody(req, 0);
-      return sendJson(res, 401, { error: "Invalid dashboard key" });
-    }
-    const png = await readRawBody(req, MAX_GRAPH_BYTES);
-    if (png === TOO_LARGE) return sendJson(res, 413, { error: "Graph image too large" });
-    if (png.length < 8 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) {
-      return sendJson(res, 400, { error: "Body must be a PNG image" });
-    }
-    natroGraphs.set(key, { png, at: Date.now() });
-    return sendJson(res, 200, { ok: true, bytes: png.length });
-  }
-
-  if (pathname === "/api/natro-graph" && req.method === "GET") {
-    const key = (fullUrl.searchParams.get("key") || "").trim();
-    if (!isValidKeyFormat(key) || !userStates[key]) return sendJson(res, 401, { error: "Invalid dashboard key" });
-    const entry = natroGraphs.get(key);
-    if (!entry) return sendJson(res, 404, { error: "No Natro graph yet" });
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
-    return res.end(entry.png);
+  if (pathname === "/api/stream" && req.method === "GET") {
+    const key = getKeyFromReq(req, fullUrl);
+    if (!key || !userStates[key]) return sendJson(res, 404, { error: "Unknown key" });
+    return openStream(req, res, key);
   }
 
   if (pathname === "/api/state" && req.method === "GET") {
@@ -357,23 +370,17 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...blankState(), online: false, keyBound: false });
     }
     const st = userStates[key];
-    const stale = !st.updatedAt || (Date.now() - st.updatedAt > 90000);
-    const { samples, longSamples, ...pub } = st;
-    return sendJson(res, 200, { ...pub, online: !stale, keyBound: true });
+    const stale = !st.updatedAt || (Date.now() - st.updatedAt > ONLINE_WINDOW_MS);
+    return sendJson(res, 200, { ...st, online: !stale, keyBound: true });
   }
 
   if (pathname === "/api/sync" && req.method === "POST") {
     const data = await readBody(req);
-    if (data === TOO_LARGE) return sendJson(res, 413, { error: "Payload too large" });
     const key = getKeyFromReq(req, fullUrl, data);
-    if (!key || !isValidKeyFormat(key) || !userStates[key]) {
+    if (!key || (!userStates[key] && !isValidKeyFormat(key))) {
       return sendJson(res, 401, { error: "Invalid dashboard key" });
     }
-    const nowMs = Date.now();
-    if (lastSyncAt.get(key) && nowMs - lastSyncAt.get(key) < 1000) {
-      return sendJson(res, 429, { error: "Too many syncs" });
-    }
-    lastSyncAt.set(key, nowMs);
+    if (!userStates[key]) userStates[key] = blankState();
     const prev = userStates[key];
     const mergedHistory = {
       honeyPerSec: Array.isArray(data.history?.honeyPerSec)
@@ -407,39 +414,27 @@ const server = http.createServer(async (req, res) => {
         return true;
       });
     }
-    delete cleanData.samples;
-    delete cleanData.longSamples;
-    const now = Date.now();
-    const sample = {
-      t: now,
-      honey: Number(data.currentHoney) || 0,
-      bp: data.capacity > 0 ? Math.min(100, (Number(data.pollen) / data.capacity) * 100) || 0 : 0,
-      s: ["gathering", "converting"].includes(data.gatherState) ? data.gatherState : "other",
-    };
-    const samples = [...(prev.samples || []), sample].filter((p) => now - p.t <= 3600000).slice(-720);
-    let longSamples = prev.longSamples || [];
-    if (!longSamples.length || now - longSamples[longSamples.length - 1].t >= 4 * 60000) {
-      longSamples = [...longSamples, sample].filter((p) => now - p.t <= 12 * 3600000);
-    }
     userStates[key] = {
       ...prev,
       ...cleanData,
-      samples,
-      longSamples,
       history: mergedHistory,
       bondBuffs: data.bondBuffs ? { ...prev.bondBuffs, ...data.bondBuffs } : prev.bondBuffs,
       inventory: data.inventory ? { ...prev.inventory, ...data.inventory } : prev.inventory,
       online: true,
       updatedAt: Date.now(),
     };
+    notifyStream(key, userStates[key]);
     scheduleSave();
-    notifyStreams(key);
-    return sendJson(res, 200, { ok: true, updatedAt: userStates[key].updatedAt, reportId: reportId(key) });
+    res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Connection": "keep-alive" });
+    return res.end('{"ok":true,"updatedAt":' + userStates[key].updatedAt + "}");
   }
 
   return sendJson(res, 404, { error: "Not found" });
 });
 
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 70000;
 server.listen(PORT, () => {
-  console.log(`mist-v4 Dashboard running on http://localhost:${PORT}`);
+  console.log(`soren Dashboard running on http://localhost:${PORT}`);
+  if (countNatroIcons() < 600) syncNatroAssets();
 });
